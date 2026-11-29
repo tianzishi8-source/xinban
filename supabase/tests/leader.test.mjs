@@ -8,7 +8,7 @@ const idOf = async (pg, u) => Number((await one(pg, "select id from public.users
 
 // 两个带领者 A、B 各带一个小组；U 是普通用户；M 在 B 的小组里
 async function world() {
-  const pg = await db({ migrate: [MIG, "migrations_2026-11-28b_security_fix.sql", MIGC] });
+  const pg = await db({ migrate: [MIG, "migrations_2026-11-28b_security_fix.sql", MIGC, "migrations_2026-11-29_homework.sql"] });
   const adm = await login(pg, "teacher");
   const A = await reg(pg, "zzleada"), B = await reg(pg, "zzleadb"), U = await reg(pg, "zzuser"), M = await reg(pg, "zzmember");
   await rpc(pg, "admin_set_leader", { p_token: adm, p_user: await idOf(pg, "zzleada"), p_on: true });
@@ -109,8 +109,8 @@ test("带领者看组员详情、日报、作业、句子并写评语", async ()
   const w = await rpc(pg, "leader_writings", { p_token: adm, p_group: g7, p_days: 30 });
   await rpc(pg, "leader_note_writing", { p_token: adm, p_id: w[0].id, p_note: "写得好" });
   assert.equal((await one(pg, `select note from public.writings where id=${w[0].id}`)).note, "写得好");
-  await rpc(pg, "leader_set_homework", { p_token: adm, p_group: g7, p_pack: "约翰福音", p_daily: 3 });
-  assert.equal((await one(pg, `select hw_pack from public.groups where id=${g7}`)).hw_pack, "约翰福音");
+  await rpc(pg, "leader_set_homework", { p_token: adm, p_group: g7, p_mins: null, p_mins_pack: null, p_mins_mode: "both", p_lv_pack: "约翰福音", p_lv_count: 3, p_sched: "daily", p_end_day: null });
+  assert.equal((await one(pg, `select lv_pack from public.homeworks where group_id=${g7}`)).lv_pack, "约翰福音");
 });
 
 test("带领者钥匙：请求头 x-leader-key 也能认出主账号", async () => {
