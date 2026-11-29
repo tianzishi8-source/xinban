@@ -76,13 +76,26 @@ async def main():
         check(await pg.locator("#adminBadge").is_visible(), "地图顶部有“主账号 · 不受限制”")
         await pg.evaluate("ACC.me={...ACC.me,is_admin:false};TD.pending=[];")
         check(not await pg.evaluate("unlocked(5) && !MEM[UNITS[4].key]"), "普通用户关卡仍按顺序解锁")
-        # 多小组作业：逐个显示
-        await pg.evaluate("TD.hw=[{group:'G7',pack:'约翰福音',daily:2},{group:'G8',pack:'罗马书',daily:1}];show('home');renderHome()")
+        # 作业：过关型（G7 每天）+ 练习时长型（G8 截止型、只算测验、不限经文包）
+        await pg.evaluate("""TD.hw=[{group:'G7',sched:'daily',days_left:null,lv_pack:'约翰福音',lv_count:2,mins:null,mins_mode:'both',mins_done:0,first_since:[]},
+                                   {group:'G8',sched:'until',days_left:3,lv_pack:null,lv_count:null,mins:20,mins_pack:null,mins_mode:'test',mins_done:0,first_since:[]}];
+                            setPack({kind:'book',key:'约翰福音'});show('home');renderHome()""")
         await pg.wait_for_timeout(500)
         bar = await pg.inner_text("#hwBar")
-        check("G7" in bar and "G8" in bar, "首页作业条逐个列出每个小组的作业进度")
-        check(await pg.evaluate("hwStates().map(h=>h.raw).join('|')") == "约翰福音|罗马书", "作业上报用带领者设的原始包名")
-        await pg.evaluate("TD.hw=[];renderHome()")
+        check("G7" in bar and "G8" in bar and "约翰福音过 2 个新关卡" in bar, f"首页作业条显示作业要求和各小组 {bar[:80]}")
+        check(await pg.evaluate("hwStates().filter(h=>h.lk).map(h=>h.raw).join('|')") == "约翰福音", "过关作业按带领者设的原始包名上报")
+        check(await pg.evaluate("!hwBlock('map') && !hwBlock('test')"), "过关作业：作业经文包里的闯关、测验可以用")
+        check(await pg.evaluate("hwBlock('all')"), "作业没完成时，对战、词汇锁住"); await pg.evaluate("$('#hwGate').hidden=true")
+        await pg.evaluate("setPack({kind:'book',key:'罗马书'})")
+        check(await pg.evaluate("hwBlock('map')"), "过关作业：其他经文包的闯关锁住"); await pg.evaluate("$('#hwGate').hidden=true")
+        await pg.evaluate("TD.first=[];TD.hw[0].first_since=unitsOf(packList({kind:'book',key:'约翰福音'})).slice(0,2).map(u=>u.key)")
+        check(await pg.evaluate("hwState().group==='G8' && !hwBlock('test') && hwBlock('map')"), "做完第一份后轮到下一份：只算测验的时长作业，测验在任何经文包都开、闯关锁住")
+        await pg.evaluate("$('#hwGate').hidden=true;renderHome()")
+        check("还剩 3 天" in await pg.inner_text("#hwBar"), "截止型作业显示还剩几天")
+        await pg.evaluate("ACT['test\\t罗马书']=20*60")
+        check(await pg.evaluate("hwStates().every(h=>h.ok) && !hwBlock('all')"), "本机记下的测验时间也算进去；全部完成后都打开")
+        await pg.evaluate("ACT={};TD.hw=[];TD.first=[];renderHome()")
+        check(await pg.locator("#hwBar").is_hidden(), "没有作业时不显示作业条")
         check(errs == [], f"页面没有报错 {errs[:3]}")
         await b.close()
 

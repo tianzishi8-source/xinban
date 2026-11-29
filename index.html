@@ -1307,9 +1307,9 @@ function renderHome(){
   drawHwBar();
   $("#hudStars").textContent=Object.keys(MEM).filter(k=>!k.includes("#")).reduce((a,k)=>a+(MEM[k]||0),0);$("#hudEng").textContent=memCount();
 }
-$("#goMem").onclick=async()=>{if(hwBlock("pack"))return;if(await needEn(LIB))goMap()};
+$("#goMem").onclick=async()=>{if(hwBlock("map"))return;if(await needEn(LIB))goMap()};
 $("#goTeacher").onclick=()=>openTeacher();
-$("#goTest").onclick=async()=>{if(hwBlock("pack"))return;if(await needEn(LIB))startTest()};
+$("#goTest").onclick=async()=>{if(hwBlock("test"))return;if(await needEn(LIB))startTest()};
 $("#goDuel").onclick=async()=>{if(hwBlock("all"))return;if(!await needEn(LIB))return;$("#raceRef").textContent=raceVerse().full+(raceVerse().segLabel?`（${raceVerse().segLabel}）`:"");show("duelPick")};
 $("#goBoard").onclick=()=>{show("board");renderBoard()};
 $("#goImport").onclick=()=>show("import");
@@ -1632,31 +1632,52 @@ let TD=(()=>{const t=store.get("xb6-today",null);return t&&t.day===jktDay()?t:{.
 function tdSave(){store.set("xb6-today",TD)}
 function tdRoll(){if(TD.day!==jktDay()){TD={...freshToday(),hw:TD.hw||[],pending:TD.pending,wrongBefore:TD.wrongBefore};tdSave()}}
 async function tdSync(){if(!ACC.tok)return;try{const d=await rpc("user_today",{p_token:ACC.tok});tdRoll();
-    TD.hw=d.hw||[];TD.first=uniq([...TD.first,...(d.first_today||[])]);TD.recent=d.recent||[];
+    TD.hw=d.hw||[];HWX={};TD.first=uniq([...TD.first,...(d.first_today||[])]);TD.recent=d.recent||[];
     TD.reviewDone=TD.reviewDone||!!d.review_done;TD.pending=(d.pending||[]).filter(k=>!(TD.cleared||[]).includes(k));TD.wrongBefore=d.wrong_before||[];tdSave();
     if(!$("#home").hidden)renderHome();if(!$("#map").hidden)renderMap()}catch(e){if(e.code==="SESSION_EXPIRED")sessionGone()}}
 function hwKey(pack){const t=PN(pack||"").trim();if(!t)return null;if(GROUPS[t])return {kind:"grp",key:t};
   if(ALL.some(v=>v.book===t))return {kind:"book",key:t};if(TEXTS.some(T=>T.key===t))return {kind:"text",key:t};
   if(SRCS.includes(t))return {kind:"src",key:t};return null}
-/* 作业：在几个小组都有作业时逐个完成；hwState() 给出第一个没完成的（都完成了就给第一个） */
-function hwStates(){if(!ACC.tok||isAdmin())return [];return (TD.hw||[]).map(w=>{const k=w.daily>0?hwKey(w.pack):null;if(!k)return null;
-  const U=unitsOf(packList(k)),first=new Set(TD.first),done=U.filter(u=>first.has(u.key)).length,left=U.filter(u=>!MEM[u.key]||first.has(u.key)).length,
-    target=Math.min(w.daily,left);return {k,raw:w.pack,group:w.group,daily:w.daily,title:packTitle(k),done,target,ok:done>=target}}).filter(Boolean)}
+/* 作业：带领者在后台布置（练习时长 和/或 过关；每天 / 只限今天 / 截止到某天）。
+   在几个小组都有作业时逐个完成；hwState() 给出第一个没完成的（都完成了就给第一个）。主账号不受限制。 */
+const HW_MODE={map:"闯关",test:"测验",both:"闯关或测验"};
+const samePack=(a,b)=>!!a&&!!b&&a.kind===b.kind&&a.key===b.key;
+function localSecs(w){const want=w.mins_mode;let n=0;const add=(k,v)=>{const [m,p]=k.split("\t");if((want==="both"||want===m)&&(!w.mins_pack||PN(w.mins_pack)===p))n+=v};
+  for(const k in Q.a||{})add(k,Q.a[k]);for(const k in ACT)add(k,ACT[k]);for(const k in HWX)add(k,HWX[k]);return n}
+function hwStates(){if(!ACC.tok||isAdmin())return [];return (TD.hw||[]).map(w=>{
+  const lk=w.lv_pack&&w.lv_count?hwKey(w.lv_pack):null,mk=w.mins&&w.mins_pack?hwKey(w.mins_pack):null;let done=0,target=0;
+  if(lk){const U=unitsOf(packList(lk)),first=new Set([...(w.first_since||[]),...TD.first]);done=U.filter(u=>first.has(u.key)).length;
+    target=Math.min(w.lv_count,U.filter(u=>!MEM[u.key]||first.has(u.key)).length)}
+  const secs=w.mins?(w.mins_done||0)+localSecs(w):0,lvOk=!lk||done>=target,minOk=!w.mins||secs>=w.mins*60;
+  if(!lk&&!w.mins)return null;
+  return {w,lk,mk,group:w.group,raw:w.lv_pack,title:lk?packTitle(lk):"",done,target,secs,lvOk,minOk,ok:lvOk&&minOk,daysLeft:w.days_left}}).filter(Boolean)}
 function hwState(){const L=hwStates();return L.find(h=>!h.ok)||L[0]||null}
-const inHwPack=()=>{const h=hwState();return !h||(PACK.kind===h.k.kind&&PACK.key===h.k.key)};
-function hwBlock(what){tdRoll();const h=hwState();if(!h||h.ok)return false;if(what!=="all"&&inHwPack())return false;
-  $("#hwGateT").textContent=`${h.title} · 今天还差 ${h.target-h.done} 关`;
-  $("#hwGateD").textContent=`先完成今天的作业（${h.done}/${h.target} 关），其他经文包、对战和词汇才会打开。`;
+/* 作业没完成时能用什么：过关要求的经文包（闯关、测验都行）；练习时长指定的方式和经文包（“不限”时所有经文包） */
+function hwAllows(h,kind){if(kind==="all")return false;
+  if(h.lk&&!h.lvOk&&samePack(h.lk,PACK))return true;
+  if(h.w.mins&&!h.minOk&&(h.w.mins_mode==="both"||h.w.mins_mode===kind)&&(!h.mk||samePack(h.mk,PACK)))return true;
+  return false}
+function hwText(h){const w=h.w,parts=[];
+  if(w.mins)parts.push(`${w.mins_pack?PN(w.mins_pack)+" ":""}${HW_MODE[w.mins_mode]}练 ${w.mins} 分钟（${Math.min(w.mins,Math.floor(h.secs/60))}/${w.mins}）`);
+  if(h.lk)parts.push(`${h.title}过 ${h.target} 个新关卡（${h.done}/${h.target}）`);
+  return parts.join(" · ")}
+function hwWhen(h){return h.w.sched==="daily"?"每天":h.daysLeft>0?`还剩 ${h.daysLeft} 天`:"今天截止"}
+async function hwGo(h){const w=h.w;if(h.lk&&!h.lvOk){setPack(h.lk);renderHome();if(await needEn(LIB))goMap();return}
+  if(h.mk)setPack(h.mk);renderHome();if(!(await needEn(LIB)))return;if(w.mins_mode==="test")startTest();else goMap()}
+function hwBlock(kind){tdRoll();const h=hwState();if(!h||h.ok)return false;if(hwAllows(h,kind))return false;
+  $("#hwGateT").textContent=`${h.group} 的作业还没完成`;
+  $("#hwGateD").textContent=`${hwText(h)}（${hwWhen(h)}）。先完成作业，其他功能才会打开。`;
   $("#hwGate").hidden=false;$("#hwGateX").onclick=()=>{$("#hwGate").hidden=true};
-  $("#hwGateGo").onclick=async()=>{$("#hwGate").hidden=true;setPack(h.k);renderHome();if(await needEn(LIB))goMap()};return true}
+  $("#hwGateGo").onclick=async()=>{$("#hwGate").hidden=true;await hwGo(h)};return true}
 function drawHwBar(){const b=$("#hwBar");tdRoll();const h=hwState();if(!h){b.hidden=true;return}b.hidden=false;b.classList.toggle("done",h.ok);
-  b.innerHTML=`<span class="t">${h.ok?"✓ 今日作业完成":"今日作业"}</span><span class="pb"><i style="width:${h.target?Math.min(100,h.done/h.target*100):100}%"></i></span><span class="n">${h.done} / ${h.target} 关</span>
+  const fr=[];if(h.lk)fr.push(h.target?Math.min(1,h.done/h.target):1);if(h.w.mins)fr.push(Math.min(1,h.secs/(h.w.mins*60)));
+  const pct=Math.round(fr.reduce((a,b)=>a+b,0)/fr.length*100);
+  b.innerHTML=`<span class="t">${h.ok?"✓ 作业完成":"作业"}</span><span class="pb"><i style="width:${pct}%"></i></span><span class="n">${hwWhen(h)}</span>
     ${h.ok?"":`<button class="btn" id="hwBarGo" type="button" style="padding:8px 16px;font-size:14px">去做作业</button>`}<span class="sub"></span>`;
-  const L=hwStates(),more=0,who=L.length>1?`${h.group} · `:"";
-  b.querySelector(".sub").textContent=h.ok?`${who}${h.title}：今天的新关卡完成了，其他经文包也打开了。`:`${who}${h.title}：每天要过 ${h.daily} 个新关卡。完成前，其他经文包、对战和词汇先锁住。`;
-  if(L.length>1){const ls=document.createElement("span");ls.className="sub hwlist";ls.textContent=L.map(x=>`${x.ok?"✓":"○"} ${x.group} · ${x.title} ${x.done}/${x.target}`).join("　");b.appendChild(ls)}
-  const g=$("#hwBarGo");if(g)g.onclick=async()=>{setPack(h.k);renderHome();if(await needEn(LIB))goMap()}}
-function hwReport(){if(!ACC.tok)return;for(const h of hwStates())rpc("user_hw_report",{p_token:ACC.tok,p_pack:h.raw,p_new:h.done,p_target:h.target}).catch(()=>{})}
+  b.querySelector(".sub").textContent=`${h.group}：${hwText(h)}。`+(h.ok?"完成了，其他功能都已打开。":"完成前，对战、词汇和其他经文包先锁住。");
+  const L=hwStates();if(L.length>1){const ls=document.createElement("span");ls.className="sub hwlist";ls.textContent=L.map(x=>`${x.ok?"✓":"○"} ${x.group}`).join("　");b.appendChild(ls)}
+  const g=$("#hwBarGo");if(g)g.onclick=()=>hwGo(h)}
+function hwReport(){if(!ACC.tok)return;for(const h of hwStates())if(h.lk)rpc("user_hw_report",{p_token:ACC.tok,p_pack:h.raw,p_new:h.done,p_target:h.target}).catch(()=>{})}
 const pendingHere=()=>isAdmin()?[]:UNITS.filter(u=>TD.pending.includes(u.key));
 
 /* 摸底：每天第一次进闯关；从这个经文包已过的关卡里出打字填空 */
@@ -1897,7 +1918,8 @@ $("#importSample").onclick=()=>{store.set("xb5-custom",[]);buildAll();if(PACK.ki
 const SB_URL="https://ndaliuqndcongzdaekgu.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5kYWxpdXFuZGNvbmd6ZGFla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3OTg5MDIsImV4cCI6MjEwOTM3NDkwMn0.W6gYi-pRe7bM5adLl0YpwtqJq9lSQ0OnextINsOGrr8";
 const ACC={tok:store.get("xb-tok",null),name:store.get("xb-name",""),user:store.get("xb-user",""),me:store.get("xb-me",null),groups:store.get("xb-groups",[]),guest:store.get("xb-guest",false)};
 const isAdmin=()=>!!(ACC.tok&&ACC.me&&ACC.me.is_admin);
-let Q=store.get("xb-q",{p:{},t:[],l:[],sec:0});Q.l=Q.l||[];const saveQ=()=>store.set("xb-q",Q);
+let Q=store.get("xb-q",{p:{},t:[],l:[],sec:0,a:{}});Q.l=Q.l||[];Q.a=Q.a||{};
+let ACT={},HWX={};const saveQ=()=>store.set("xb-q",Q);
 async function rpc(fn,args,keep){const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",keepalive:!!keep,headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(args||{})});
   const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}
   if(!r.ok){const e=new Error((d&&d.message)||("HTTP "+r.status));e.code=(d&&d.message)||"";throw e}return d}
@@ -1912,7 +1934,9 @@ async function flushQ(){if(!ACC.tok||flushQ.busy)return;flushQ.busy=true;
     if(items.length){await rpc("user_save_progress",{p_token:ACC.tok,p_items:items});Q.p={};saveQ()}
     if(Q.l.length){const b=Q.l.slice(0,200);await rpc("user_save_plays",{p_token:ACC.tok,p_items:b});Q.l.splice(0,b.length);saveQ()}
     while(Q.t.length){const x=Q.t[0];await rpc("user_save_test",{p_token:ACC.tok,p_score:x.s,p_correct:x.c,p_wrong:x.w,p_combo:x.b,p_pack:x.p});Q.t.shift();saveQ()}
-    if(Q.sec>0){const n=Math.min(Q.sec,120);await rpc("user_heartbeat",{p_token:ACC.tok,p_seconds:n});Q.sec-=n;saveQ()}
+    if(Q.sec>0){const n=Math.min(Q.sec,120),ks=Object.keys(Q.a).slice(0,20),acts=ks.map(k=>{const [m,p]=k.split("\t");return {p,m,s:Math.min(Q.a[k],120)}});
+      await rpc("user_heartbeat",{p_token:ACC.tok,p_seconds:n,p_acts:acts});Q.sec-=n;
+      for(const x of acts){const k=x.m+"\t"+x.p;HWX[k]=(HWX[k]||0)+x.s;Q.a[k]-=x.s;if(Q.a[k]<=0)delete Q.a[k]}saveQ();if(TD.hw&&TD.hw.length)tdSync()}
   }catch(e){if(e.code==="SESSION_EXPIRED")sessionGone()}flushQ.busy=false}
 function cloudProgress(keys){if(!ACC.tok)return;keys.filter(k=>k&&(MEM[k]||ADV[k])).forEach(k=>Q.p[k]=[MEM[k]||0,ADV[k]||0]);saveQ();flushQ()}
 function cloudPlay(x){if(!ACC.tok)return;Q.l.push(x);if(Q.l.length>400)Q.l.splice(0,Q.l.length-400);saveQ();flushQ()}
@@ -1992,10 +2016,14 @@ async function accLogout(){const t=ACC.tok;await flushQ();try{await rpc("user_lo
   ACC.tok=null;ACC.name="";ACC.me=null;ACC.groups=[];accSave();resetLocal();drawAcc();show("home");renderHome();toast("已退出");showLogin()}
 /* 练习时长：页面在前台、最近 2 分钟内有操作才计时，每分钟上报一次 */
 let lastAct=Date.now(),actSec=0;["pointerdown","keydown","touchstart","wheel"].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
+const curAct=()=>SCR==="mem"?"map\t"+packTitle(PACK):SCR==="test"?"test\t"+packTitle(PACK):null;
+const mergeAct=()=>{for(const k in ACT)Q.a[k]=(Q.a[k]||0)+ACT[k];ACT={}};
 setInterval(()=>{if(!ACC.tok||document.visibilityState!=="visible"||Date.now()-lastAct>120000)return;actSec++;
-  if(actSec>=60){Q.sec+=actSec;actSec=0;saveQ();flushQ()}},1000);
+  const a=curAct();if(a)ACT[a]=(ACT[a]||0)+1;
+  if(actSec>=60){Q.sec+=actSec;actSec=0;mergeAct();saveQ();flushQ()}else if(a&&TD.hw&&TD.hw.length&&actSec%10===0&&SCR==="home")drawHwBar()},1000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&ACC.tok&&actSec>0){const n=actSec;actSec=0;
-  rpc("user_heartbeat",{p_token:ACC.tok,p_seconds:n},true).catch(()=>{Q.sec+=n;saveQ()})}});
+  mergeAct();const acts=Object.entries(Q.a).slice(0,20).map(([k,v])=>{const [m,p]=k.split("\t");return {p,m,s:Math.min(v,120)}});const sent=Q.a;Q.a={};saveQ();
+  rpc("user_heartbeat",{p_token:ACC.tok,p_seconds:n,p_acts:acts},true).then(()=>{for(const k in sent)HWX[k]=(HWX[k]||0)+sent[k]}).catch(()=>{Q.sec+=n;for(const k in sent)Q.a[k]=(Q.a[k]||0)+sent[k];saveQ()})}});
 addEventListener("online",flushQ);
 
 document.body.dataset.lang=LANG;
