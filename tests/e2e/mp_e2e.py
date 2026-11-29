@@ -10,7 +10,7 @@ def check(c, msg):
     if not c: fails.append(msg)
 def answer(code): return json.loads(urllib.request.urlopen(f"{API}/__ans?code={code}").read())
 async def device(b, errs, tag):
-    ctx = await b.new_context(viewport={"width": 420, "height": 860}); pg = await ctx.new_page()
+    ctx = await b.new_context(viewport={"width": 420, "height": 860}); await ctx.add_init_script("try{localStorage.setItem('xb-utour','1')}catch(e){}"); pg = await ctx.new_page()
     pg.on("pageerror", lambda e: errs.append(f"{tag}: {e}"))
     async def fwd(route):
         r = await route.fetch(url=API + "/rest/v1/rpc/" + route.request.url.rsplit("/", 1)[-1]); await route.fulfill(response=r)

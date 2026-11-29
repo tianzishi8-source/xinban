@@ -52,6 +52,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .mecheck{display:flex;align-items:center;gap:8px;margin-top:10px}.mewarn{color:#b8572e;border-color:#e3a98a}
 .megrp{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .mepanel a.btn{text-decoration:none}
+#uTourHi{position:fixed;z-index:95;border-radius:16px;box-shadow:0 0 0 9999px rgba(40,25,5,.5);outline:3px solid #ffb21f;pointer-events:none;transition:all .2s}
+#uTour{position:fixed;z-index:96;width:min(340px,calc(100vw - 24px));background:#fffdf7;border:1px solid var(--hair,#e3d3b4);border-radius:18px;box-shadow:0 14px 36px rgba(40,25,5,.35);padding:14px 16px}
+#uTour h4{margin:0 0 6px;font-size:17px}#uTour p{margin:0 0 12px;line-height:1.65;font-size:15px}.utourrow{justify-content:space-between;align-items:center;flex-wrap:nowrap}#uTourStep{font-size:12px;color:var(--muted)}#uTour .btn{padding:8px 16px;font-size:15px}
+.uhelp{position:fixed;inset:0;z-index:90;background:rgba(40,25,5,.45);overflow:auto;padding:24px 12px;display:flex;justify-content:center;align-items:flex-start}.uhelp[hidden]{display:none}
+.uhelp .panel{max-width:560px;width:100%;text-align:left}.uhi{border-top:1px solid var(--hair,#eee);padding:12px 0}.uhi h3{margin:0 0 4px;font-size:17px}.uhi p{margin:0 0 8px;line-height:1.6;font-size:14px}
 .mpentry{margin-top:18px;padding-top:16px;border-top:1px dashed var(--hair,#e3d3b4);width:100%}.mpentry h3{margin:0 0 4px}
 .mpbox{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin:0 auto}
 .mpbox .panel{align-items:center;text-align:center;display:flex;flex-direction:column;gap:10px}
@@ -917,7 +922,7 @@ body.dshake main{animation:dshake .28s}
       <button class="pillar p-test" id="goTest"><svg class="art" viewBox="0 0 112 112" aria-hidden="true"><rect x="48" y="10" width="16" height="12" rx="4" fill="#fff"/><circle cx="56" cy="62" r="38" fill="#fff" stroke="#e6f4ff" stroke-width="5"/><circle cx="56" cy="62" r="28" fill="#eaf6ff"/><path d="M56 62V40" stroke="#1f78c9" stroke-width="6" stroke-linecap="round"/><path d="M56 62l14 8" stroke="#1f78c9" stroke-width="5" stroke-linecap="round"/><path d="M88 18L74 46h12l-8 24 22-32H88l8-20z" fill="#ffd257" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg><span class="s" id="testStat"></span><span class="n">测试</span><span class="d">60 秒快问快答</span></button>
       <button class="pillar p-duel" id="goDuel"><svg class="art" viewBox="0 0 112 112" aria-hidden="true"><path d="M28 100L66 20" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M84 100L46 20" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M64 24l30 6-12 12 10 14-34-6z" fill="#ff9a2e" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M48 24l-30 6 12 12-10 14 34-6z" fill="#3e9cf0" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M56 70l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#ffd257" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg><span class="s">两队同屏</span><span class="n">对战</span><span class="d">同题抢答 · 拼句赛跑</span></button>
     </div>
-    <div class="row center"><button class="chip" id="goBoard">🏆 心版榜</button><button class="chip" id="goImport" hidden>导入经文库</button><button class="chip vgo" id="goVocab">神学词汇</button><button class="chip" id="goTeacher" hidden>老师后台</button></div>
+    <div class="row center"><button class="chip" id="goBoard">🏆 心版榜</button><button class="chip" id="goHelp" type="button">❓ 功能介绍</button><button class="chip" id="goImport" hidden>导入经文库</button><button class="chip vgo" id="goVocab">神学词汇</button><button class="chip" id="goTeacher" hidden>老师后台</button></div>
   </section>
 
   <section class="screen" id="map" hidden>
@@ -974,6 +979,12 @@ body.dshake main{animation:dshake .28s}
         <div class="acts"><button class="btn" id="mpNew" type="button">开房间</button><button class="btn blue" id="mpJoinBtn" type="button">加入房间</button></div></div>
     </div>
   </section>
+  <div id="uHelp" class="uhelp" hidden role="dialog" aria-label="功能介绍"><div class="panel">
+    <div class="row" style="justify-content:space-between;align-items:center;width:100%"><h2 style="margin:0">功能介绍</h2><button class="chip" id="uHelpClose" type="button">关闭</button></div>
+    <p class="hint">点“带我走一遍”，会指给你看在哪里、怎么用。</p><div id="uHelpList"></div></div></div>
+  <div id="uTourHi" hidden></div>
+  <div id="uTour" hidden role="dialog" aria-live="polite"><h4 id="uTourT"></h4><p id="uTourD"></p>
+    <div class="row utourrow"><span id="uTourStep"></span><span class="row" style="gap:6px"><button class="chip" id="uTourSkip" type="button">跳过</button><button class="chip" id="uTourPrev" type="button">上一步</button><button class="btn" id="uTourNext" type="button">下一步</button></span></div></div>
   <section class="screen" id="mp" hidden><div id="mpBox" class="mpbox"></div></section>
   <section class="screen" id="duel" hidden><div id="duelBox" style="display:flex;flex-direction:column;gap:12px"></div></section>
 
@@ -2387,6 +2398,58 @@ setInterval(()=>{const s=MPS;if(!s||$("#mp").hidden||s.status!=="play"||!s.qno||
   else{$("#mpCd").hidden=true;qa.hidden=false;const b=$("#mpBar");if(b){const left=Math.max(0,(s.endAt-now)/12000);b.style.width=(s.done?0:left*100)+"%";b.classList.toggle("hot",left<.34)}}},100);
 /* 刷新或重新打开页面：还在房间里就自动回去 */
 if(MP)rpc("duel_state",{p_code:MP.code,p_seat:MP.seat}).then(s=>{if(s.status!=="end")mpOpen();else{MP=null;mpSave()}}).catch(e=>{if(e.code==="NO_ROOM"){MP=null;mpSave()}});
+
+/* ===== 功能介绍和功能导航（普通用户）：第一次进首页自动走一遍；首页“功能介绍”可以随时看、点“带我走一遍”指给你看 ===== */
+const UTOURS={
+  start:[{s:"home",el:"#langSw",t:"中文 / English",d:"切换和合本或 ESV 英文经文，背哪种语言都可以。"},
+    {s:"home",el:"#packToggle",t:"经文包",d:"按书卷、精选或《基督里的新生命》课程分好的经文包。点“换经文包”选你想背的。"},
+    {s:"home",el:"#goMem",t:"闯关",d:"一关一关地读、填空、默写，把经文刻在心版上。过关得星星，错得越少星星越多。"},
+    {s:"home",el:"#goTest",t:"测试",d:"60 秒快问快答，看看已经背过的经文记住了多少。"},
+    {s:"home",el:"#goDuel",t:"对战",d:"两营抢答。可以两个人共用一台平板，也可以每人用自己的手机，输入房间码一起比。"},
+    {s:"home",el:"#goBoard",t:"心版榜",d:"看看弟兄姐妹的星星、测验和练习时间，彼此激励。"},
+    {s:"home",el:"#goVocab",t:"神学词汇",d:"认识圣经里的核心英文词汇，还可以用新学的词造句。"},
+    {s:"home",el:"#accBtn",t:"登录和“我的”",d:"登录后进度会保存在云端，换手机也不丢。点你的名字进入“我的”，可以改资料、输入邀请码加入小组、改密码。"},
+    {s:"home",el:"#goHelp",t:"功能介绍",d:"以后随时点这里，看每个功能怎么用。"}],
+  pack:[{s:"home",el:"#packToggle",t:"换经文包",d:"点“换经文包”，可以按书卷、精选或课程挑选要背的经文。闯关、测试、对战都用你选的经文包。"},
+    {s:"home",el:"#langSw",t:"中文 / English",d:"切换和合本或 ESV，测验最高分按语言分开记。"}],
+  mem:[{s:"home",el:"#goMem",t:"闯关",d:"进去是一张关卡地图。每一关先读，再填空，最后默写。过关得星星；每天第一次进来会先温习几题，答错的经文要补过才能开新关。"}],
+  test:[{s:"home",el:"#goTest",t:"测试",d:"60 秒内答尽量多的题，连对有加分。只出你已经过关的经文，考完会记下最高分。"}],
+  duel:[{s:"home",el:"#goDuel",t:"对战",d:"点进去选玩法。"},{s:"duelPick",el:"#dQuiz",t:"同台抢答",d:"两个人共用一台平板或电脑，左边蓝营、右边橙营，谁先答对谁得分，先到 7 分获胜。"},
+    {s:"duelPick",el:"#dRace",t:"拼句赛跑",d:"两营比赛谁先把经文拼完整。"}],
+  mp:[{s:"duelPick",el:"#mpNew",t:"开房间",d:"一个人点“开房间”，屏幕上会出现 4 位房间码。可以选自己也一起玩，或者当大屏只显示题目。"},
+    {s:"duelPick",el:"#mpJoinBtn",t:"加入房间",d:"其他人在自己手机上点“加入房间”，输入房间码，选蓝营或橙营，就能一起抢答。没登录输入昵称也能玩。"}],
+  board:[{s:"home",el:"#goBoard",t:"心版榜",d:"有星星榜、测验榜、勤练榜，可以看总榜和自己小组的榜，也可以看今天、本周。不想上总榜，可以在“我的”里关掉。"}],
+  vocab:[{s:"home",el:"#goVocab",t:"神学词汇",d:"先测一测会哪些词，再一关一关学。可以用新学的词造英文句子，小组带领者能看到并给你写评语。"}],
+  group:[{s:"home",el:"#accBtn",t:"加入小组",d:"先登录，再点你的名字 →“我的”→“小组”，输入带领者给你的 6 位邀请码，点“加入小组”。"}],
+  hw:[{s:"home",el:"#goMem",t:"作业",d:"小组带领者布置作业后，首页会显示作业要求和进度（练几分钟、过几关、还剩几天）。作业完成前，对战和词汇会先锁住。"}],
+  offline:[{t:"没网也能用",d:"有网时打开过一次以后，没网也能打开继续背，进度有网后自动上传。iPhone 建议在 Safari 里“添加到主屏幕”；在微信里打开的话，请点右上角选“在浏览器打开”。"}]};
+const UHELP=[["pack","经文包和语言","挑选要背的经文，切换中文或英文。"],["mem","闯关","一关一关地读、填空、默写，过关得星星。"],["test","测试","60 秒快问快答。"],
+  ["duel","对战","两营抢答或拼句赛跑。"],["mp","多设备对战","每人用自己的手机，输入房间码一起比。"],["board","心版榜","和弟兄姐妹互相激励。"],
+  ["vocab","神学词汇","学圣经核心英文词汇，用新词造句。"],["group","加入小组","输入邀请码加入小组，和组员一起背。"],["hw","作业","小组布置的作业在首页显示。"],["offline","离线使用","没网也能背。"]];
+let UT=null;
+function uTourEnd(){if(UT&&UT.name==="start")store.set("xb-utour",1);UT=null;$("#uTour").hidden=true;$("#uTourHi").hidden=true}
+function uTour(name){if(!UTOURS[name])return;UT={name,L:UTOURS[name],i:0};uTourShow(1)}
+const uEl=s=>{if(!s.el)return "none";const e=document.querySelector(s.el);return e&&e.getClientRects().length?e:null};
+function uTourShow(dir){const T=UT;if(!T)return;
+  while(T.i>=0&&T.i<T.L.length){const s=T.L[T.i];if(s.s&&SCR!==s.s)show(s.s);if(uEl(s))break;T.i+=dir}
+  if(T.i<0){T.i=0;return uTourShow(1)}if(T.i>=T.L.length)return uTourEnd();
+  const s=T.L[T.i],el=uEl(s),hi=$("#uTourHi"),b=$("#uTour");
+  $("#uTourT").textContent=s.t;$("#uTourD").textContent=s.d;$("#uTourStep").textContent=T.L.length>1?`${T.i+1} / ${T.L.length}`:"";
+  $("#uTourPrev").hidden=T.i===0;$("#uTourNext").textContent=T.i===T.L.length-1?"完成":"下一步";b.hidden=false;
+  if(el==="none"){hi.hidden=true;b.style.left=Math.max(12,(innerWidth-b.offsetWidth)/2)+"px";b.style.top=Math.max(12,(innerHeight-b.offsetHeight)/2)+"px";return}
+  el.scrollIntoView({block:"center",behavior:"instant"});hi.hidden=false;
+  requestAnimationFrame(()=>{const r=el.getBoundingClientRect(),pad=6;
+    Object.assign(hi.style,{left:r.left-pad+"px",top:r.top-pad+"px",width:r.width+pad*2+"px",height:Math.min(r.height,innerHeight-20)+pad*2+"px"});
+    const bh=b.offsetHeight,bw=b.offsetWidth,below=r.bottom+12+bh<innerHeight;
+    b.style.top=(below?r.bottom+12:Math.max(12,r.top-12-bh))+"px";b.style.left=Math.min(Math.max(12,r.left+r.width/2-bw/2),innerWidth-bw-12)+"px"})}
+$("#uTourNext").onclick=()=>{if(!UT)return;UT.i++;uTourShow(1)};$("#uTourPrev").onclick=()=>{if(!UT)return;UT.i--;uTourShow(-1)};$("#uTourSkip").onclick=uTourEnd;
+addEventListener("resize",()=>{if(UT)uTourShow(1)});
+$("#goHelp").onclick=()=>{$("#uHelpList").innerHTML=UHELP.map(([k,t,d])=>`<div class="uhi"><h3>${t}</h3><p>${d}</p><button class="chip" type="button" data-tour="${k}">带我走一遍</button></div>`).join("");
+  $("#uHelpList").querySelectorAll("[data-tour]").forEach(x=>x.onclick=()=>{$("#uHelp").hidden=true;uTour(x.dataset.tour)});$("#uHelp").hidden=false};
+$("#uHelpClose").onclick=()=>$("#uHelp").hidden=true;$("#uHelp").onclick=e=>{if(e.target.id==="uHelp")$("#uHelp").hidden=true};
+/* 第一次进首页：登录框关掉以后自动走一遍 */
+const uFirst=setInterval(()=>{if(store.get("xb-utour",0)){clearInterval(uFirst);return}
+  if(SCR==="home"&&!$("#home").hidden&&$("#accBox").hidden&&$("#uHelp").hidden&&!UT){clearInterval(uFirst);setTimeout(()=>{if(SCR==="home"&&$("#accBox").hidden&&!UT)uTour("start")},400)}},800);
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 /* 离线提示（只提示一次）：微信里离线缓存不可靠；iPhone 的 Safari 添加到主屏幕才能长期离线 */
 (()=>{const ua=navigator.userAgent,wx=/MicroMessenger/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua),solo=navigator.standalone||matchMedia("(display-mode: standalone)").matches;

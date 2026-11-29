@@ -11,7 +11,7 @@ HIDE = """()=>{Object.defineProperty(document,'visibilityState',{get:()=>'hidden
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        pg = await b.new_page(); beats = []
+        pg = await b.new_page(); beats = []; await pg.add_init_script("try{localStorage.setItem('xb-utour','1')}catch(e){}")
         async def route(r):
             fn = r.request.url.rsplit("/", 1)[-1]
             if fn == "user_heartbeat": beats.append(json.loads(r.request.post_data))

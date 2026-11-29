@@ -12,7 +12,7 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-            ctx = await b.new_context(viewport={"width": 420, "height": 900}); pg = await ctx.new_page(); errs = []
+            ctx = await b.new_context(viewport={"width": 420, "height": 900}); pg = await ctx.new_page(); errs = []; await pg.add_init_script("try{localStorage.setItem('xb-utour','1')}catch(e){}")
             pg.on("pageerror", lambda e: errs.append(str(e)))
             # 已登录的用户（令牌是假的，离线时连不上服务器也不能出错）
             await pg.goto(URL); await pg.evaluate("localStorage.setItem('xb-tok',JSON.stringify('T'));localStorage.setItem('xb-name',JSON.stringify('小明'))")
@@ -30,12 +30,12 @@ async def main():
             check(await pg.evaluate("document.querySelector('.unit,.node,[data-u]')!==null || SCR==='map'"), "关卡地图能显示")
             check(errs == [], f"没有页面错误 {errs[:2]}")
             await ctx.set_offline(False)
-            wx = await b.new_context(user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 MicroMessenger/8.0.50"); wp = await wx.new_page()
+            wx = await b.new_context(user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 MicroMessenger/8.0.50"); wp = await wx.new_page(); await wp.add_init_script("try{localStorage.setItem('xb-utour','1')}catch(e){}")
             await wp.goto(URL); await wp.wait_for_timeout(800)
             check("在浏览器打开" in await wp.inner_text("body"), "微信里打开时提示：要离线用请在浏览器打开")
             await wp.click("#offTip button"); await wp.reload(); await wp.wait_for_timeout(800)
             check(await wp.locator("#offTip").count() == 0 or await wp.locator("#offTip").is_hidden(), "点“知道了”后不再提示")
-            ip = await b.new_context(user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1"); ipp = await ip.new_page()
+            ip = await b.new_context(user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1"); ipp = await ip.new_page(); await ipp.add_init_script("try{localStorage.setItem('xb-utour','1')}catch(e){}")
             await ipp.goto(URL); await ipp.wait_for_timeout(800)
             check("添加到主屏幕" in await ipp.inner_text("body"), "iPhone Safari 提示添加到主屏幕")
             await pg.reload(); await pg.wait_for_timeout(800)
