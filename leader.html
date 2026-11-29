@@ -150,13 +150,20 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
 .hwform fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 14px 4px;margin:0 0 12px}.hwform legend{font-weight:700;padding:0 6px}
 .hwform .row{align-items:center;gap:8px;flex-wrap:wrap}.hwform select{width:auto}.hwform .rad{white-space:nowrap}.hwform label{flex-direction:row;align-items:center;gap:6px}.hwform .rad{margin-right:14px}
 .hwform input[type=checkbox],.hwform input[type=radio]{width:auto}
+.sidetip{font-size:12px;margin:8px 2px 0;line-height:1.5}.ghtip{margin:0;font-size:13px}
+@media (max-width:760px){.sidetip{display:none}}
+#tourHi{position:fixed;z-index:90;border-radius:12px;box-shadow:0 0 0 9999px rgba(40,25,5,.45);outline:3px solid var(--gold);transition:all .2s;pointer-events:none}
+#tour{position:fixed;z-index:91;width:min(340px,calc(100vw - 24px));background:#fffdf7;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(40,25,5,.3);padding:14px 16px}
+#tour h4{margin:0 0 6px;font-size:16px}#tour p{margin:0 0 12px;line-height:1.6;font-size:14px}#tour .row{justify-content:space-between;align-items:center}#tourStep{font-size:12px;color:var(--muted)}
+#helpPanel{position:fixed;inset:0;z-index:80;background:rgba(40,25,5,.4);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
+#helpPanel[hidden]{display:none}#helpPanel .card{max-width:640px;width:100%}.helpi{border-top:1px solid var(--line);padding:12px 0}.helpi h3{margin:0 0 4px;font-size:16px}.helpi p{margin:0 0 8px;line-height:1.6;font-size:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top noprint">
     <div class="brand"><h1>心版</h1><span>带领者后台</span></div>
-    <div class="row"><a class="btn ghost small" href="./" style="text-decoration:none">回到游戏</a><span class="hint" id="me"></span><button class="btn ghost small" id="logout" hidden>退出登录</button></div>
+    <div class="row"><button class="btn ghost small" id="helpBtn" type="button" hidden>功能介绍</button><a class="btn ghost small" href="./" style="text-decoration:none">回到游戏</a><span class="hint" id="me"></span><button class="btn ghost small" id="logout" hidden>退出登录</button></div>
   </div>
 
   <!-- 登录 / 注册 -->
@@ -183,10 +190,12 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
         <form id="newClass" class="newg" hidden><input id="newClassName" placeholder="新小组名称" maxlength="40"><button class="btn small" type="submit">建好</button></form>
         <button class="gbtn usersbtn" id="vUsers" type="button" aria-pressed="false" hidden>全部用户</button>
         <select id="classSel" hidden aria-hidden="true"></select>
+        <p class="hint sidetip">点小组名切换小组。“＋ 新建小组”会给新组生成邀请码。</p>
       </aside>
       <div class="mainc">
       <div class="card ghead noprint" id="gHead">
         <div class="row ghrow"><h2 id="gName"></h2><span class="hint" id="codeBox"></span><button class="btn ghost small" id="regenCode" type="button" title="重新生成后，旧邀请码立刻失效">换邀请码</button></div>
+        <p class="hint ghtip">邀请码：发给组员，组员在游戏里点自己的名字 →“我的”→“小组”，输入邀请码就加入了。</p>
         <div class="tabs" role="group" aria-label="页面"><button id="vHw" aria-pressed="true">作业检查</button><button id="vStats" aria-pressed="false">学习情况</button><button id="vWrite" aria-pressed="false">造句</button><button id="vAcct" aria-pressed="false">组员账号</button><button id="vSet" aria-pressed="false">作业设置</button></div>
       </div>
       <datalist id="hwList"><option value="创世记"><option value="出埃及记"><option value="利未记"><option value="民数记"><option value="申命记"><option value="约书亚记"><option value="士师记"><option value="撒母耳记上"><option value="撒母耳记下"><option value="列王纪上"><option value="列王纪下"><option value="诗篇"><option value="箴言"><option value="传道书"><option value="雅歌"><option value="以赛亚书"><option value="耶利米书"><option value="耶利米哀歌"><option value="以西结书"><option value="但以理书"><option value="何西阿书"><option value="约珥书"><option value="阿摩司书"><option value="约拿书"><option value="弥迦书"><option value="西番雅书"><option value="撒迦利亚书"><option value="玛拉基书"><option value="马太福音"><option value="马可福音"><option value="路加福音"><option value="约翰福音"><option value="使徒行传"><option value="罗马书"><option value="哥林多前书"><option value="哥林多后书"><option value="加拉太书"><option value="以弗所书"><option value="腓立比书"><option value="歌罗西书"><option value="帖撒罗尼迦前书"><option value="帖撒罗尼迦后书"><option value="提摩太前书"><option value="提摩太后书"><option value="提多书"><option value="希伯来书"><option value="雅各书"><option value="彼得前书"><option value="彼得后书"><option value="约翰一书"><option value="犹大书"><option value="启示录"><option value="历史书精选"><option value="诗歌智慧书精选"><option value="先知书精选"><option value="书信精选"><option value="新生命1·第一课 神是怎样的"><option value="新生命1·第二课 罪如何进入世界"><option value="新生命1·第三课 人的问题及神的答案"><option value="新生命1·第四课 耶稣基督真是神吗？"><option value="新生命1·第五课 耶稣基督的死"><option value="新生命1·第六课 耶稣基督的复活"><option value="新生命1·第七课 我当如何行才可以得救（上）"><option value="新生命1·第八课 我当如何行才可以得救（下）"><option value="新生命1·第九课 我怎知我已得救"><option value="新生命1·第十课 与基督联合"><option value="新生命1·第十一课 耶稣基督的再临"><option value="新生命1·第十二课 你信的是这个吗"><option value="新生命2·第一课 耶稣基督，万有的中心"><option value="新生命2·第二课 耶稣基督，所应许的救主"><option value="新生命2·第三课 耶稣基督，神在肉身显现"><option value="新生命2·第四课 耶稣基督，天国君王"><option value="新生命2·第五课 耶稣基督，门徒之主"><option value="新生命2·第六课 耶稣基督，道路真理生命"><option value="新生命2·第七课 耶稣基督，背负我们罪孽的羔羊"><option value="新生命2·第八课 耶稣基督，复活的生命之主"><option value="新生命2·第九课 耶稣基督，天上地上同在的主"><option value="新生命2·第十课 耶稣基督，我们的挽回祭"><option value="新生命2·第十一课 耶稣基督，我们的挽回祭"><option value="新生命2·第十二课 耶稣基督，我们的挽回祭"></datalist>
@@ -293,6 +302,14 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
   </section>
 </div>
 
+<div id="helpPanel" hidden role="dialog" aria-label="功能介绍"><div class="card">
+  <div class="row" style="justify-content:space-between"><h2 style="font-size:20px;margin:0">功能介绍</h2><button class="btn ghost small" id="helpClose" type="button">关闭</button></div>
+  <p class="hint">每一项后面的“带我走一遍”会切到那个页面，一步步指给你看。</p>
+  <div id="helpList"></div>
+</div></div>
+<div id="tourHi" hidden></div>
+<div id="tour" hidden role="dialog" aria-live="polite"><h4 id="tourT"></h4><p id="tourD"></p>
+  <div class="row"><span id="tourStep"></span><div class="row" style="gap:6px"><button class="btn ghost small" id="tourSkip" type="button">跳过</button><button class="btn ghost small" id="tourPrev" type="button">上一步</button><button class="btn small" id="tourNext" type="button">下一步</button></div></div></div>
 <script>
 /* 带领者后台：用游戏的同一个账号登录（登录名 + 密码）；在游戏里已登录的带领者点“带领者后台”进来，不用再登录。带领者专属链接 leader.html#k=钥匙：这台设备记住钥匙，不用登录。 */
 const KEY=(()=>{const m=location.hash.match(/k=([\w-]{20,})/);try{if(m){localStorage.setItem("xb-leader-key",m[1])}return m?m[1]:(localStorage.getItem("xb-leader-key")||localStorage.getItem("xb-teacher-key"))}catch(e){return m&&m[1]}})();
@@ -323,8 +340,9 @@ const errText=e=>{const m=(e&&e.message)||"";return {BAD_LOGIN:"登录名或密�
 
 /* ---------- 登录 ---------- */
 function signedIn(me){ME=me;$("#loginBox").hidden=true;$("#app").hidden=false;$("#logout").hidden=false;
-  $("#me").textContent=KEY&&!TOK?"带领者专属链接":`${me.name}（${me.username}）${me.is_admin?" · 主账号":""}`;$("#vUsers").hidden=!me.is_admin||!TOK;loadClasses()}
-function signedOut(msg){TOK=null;try{localStorage.removeItem("xb-leader-tok")}catch(e){}ME=null;$("#app").hidden=true;$("#logout").hidden=true;$("#me").textContent="";
+  $("#me").textContent=KEY&&!TOK?"带领者专属链接":`${me.name}（${me.username}）${me.is_admin?" · 主账号":""}`;$("#vUsers").hidden=!me.is_admin||!TOK;$("#helpBtn").hidden=false;loadClasses();
+  setTimeout(()=>{let seen=false;try{seen=!!localStorage.getItem("xb-leader-tour")}catch(e){}if(!seen&&!$("#app").hidden)tour("start")},600)}
+function signedOut(msg){TOK=null;try{localStorage.removeItem("xb-leader-tok")}catch(e){}ME=null;$("#app").hidden=true;$("#logout").hidden=true;$("#me").textContent="";$("#helpBtn").hidden=true;tourEnd();
   $("#loginBox").hidden=false;$("#authMsg").className="msg err";$("#authMsg").textContent=msg||""}
 $("#authForm").onsubmit=async e=>{e.preventDefault();const u=$("#user").value.replace(/\s+/g,"").toLowerCase(),p=$("#pass").value.trim(),m=$("#authMsg");m.className="msg";
   if(!u||!p){m.className="msg err";m.textContent="请输入登录名和密码。";return}
@@ -593,6 +611,61 @@ async function acctOp(id,op,btn){const r=ACCTS.find(x=>x.id===id),cell=btn.close
 
 (async()=>{if(!TOK&&!KEY){$("#loginBox").hidden=false;return}
   const r=await SB.rpc("leader_me");if(r.error){signedOut(r.error.message==="SESSION_EXPIRED"?"登录已过期，请重新登录。":errText(r.error));return}signedIn(r.data)})();
+
+/* ===== 使用说明：第一次进来的导览、功能介绍、每个功能的“带我走一遍” ===== */
+const TOURS={
+  start:[{el:".side",t:"左栏：你的小组",d:"这里列出你带领的小组，点一个就切换到那个组。"},
+    {el:"#newGBtn",t:"新建小组",d:"点“＋ 新建小组”，输入名称就建好了，系统会给新组生成邀请码。"},
+    {el:"#codeBox",t:"邀请码",d:"把邀请码发给组员。组员在游戏里点自己的名字 →“我的”→“小组”，输入邀请码就加入了。"},
+    {el:"#gHead .tabs",t:"功能页签",d:"作业检查、学习情况、造句、组员账号、作业设置都在这一排，点哪个就看哪个。"},
+    {el:"#helpBtn",t:"功能介绍",d:"以后随时点这里，看每个功能怎么用，还能让我带你一步步走一遍。"}],
+  invite:[{v:"hw",el:"#codeBox",t:"邀请码",d:"把这 6 位邀请码发给组员。组员在游戏里点自己的名字 →“我的”→“小组”，输入邀请码，点“加入小组”。"},
+    {el:"#regenCode",t:"换邀请码",d:"邀请码传出去太多了，点这里换一个。旧码立刻失效，已经加入的组员不受影响。"}],
+  acct:[{v:"acct",el:"#addCount",t:"批量建账号",d:"不想让组员自己注册，就在这里填人数（也可以在下面粘贴名字），点“生成账号”。每人得到一个登录名和 6 位数字初始密码，并自动加入本组。"},
+    {el:"#acctCard",t:"全组账号和密码",d:"组员的登录名和初始密码都在这里。组员忘了密码，在他那一行点“重置密码”，把新密码告诉他。"},
+    {el:"#copyAll",t:"复制 / 打印",d:"一键复制全组账号发到群里，或者打印出来发给组员。"}],
+  set:[{v:"set",el:"#hwForm fieldset:nth-of-type(1)",t:"练习时长",d:"要求组员至少练几分钟。可以限定某个经文包，也可以选只算闯关、只算测验或都算。"},
+    {el:"#hwForm fieldset:nth-of-type(2)",t:"过关",d:"要求组员在某个经文包里过几个新关卡。经文包要从列表里选。"},
+    {el:"#hwForm fieldset:nth-of-type(3)",t:"时间",d:"每天：每天都要做一次。只限今天：明天就没有了。截止到某天：截止前累计完成就行，组员那边显示还剩几天。"},
+    {el:"#hwForm button[type=submit]",t:"保存或取消",d:"点“保存作业”就生效。组员完成作业前，对战和词汇会锁住。不想要了就点“取消作业”。"}],
+  check:[{v:"hw",el:"#hwView .daynav",t:"选日期",d:"默认看今天，左右箭头看前一天、后一天。"},
+    {el:"#hwSum",t:"完成情况",d:"一眼看到几个人完成了、几个人还没来。"},
+    {el:"#hwTbl",t:"每个组员",d:"每人练了几分钟（分闯关和测验）、过了几关、温习摸底的情况。点一行看他最近一周每天的记录。"}],
+  stats:[{v:"stats",el:"#tiles",t:"全组概况",d:"全组今天和本周的练习时间、过关数一目了然。"},
+    {el:"#tbl",t:"全组一览",d:"每个组员的总时长、过关数、星星和测验成绩。点一行看这个人的详细情况。"}],
+  write:[{v:"write",el:"#writeView .card",t:"造句",d:"组员在“神学词汇”里用英文造的句子都在这里。游戏只检查有没有用到这个词，意思对不对需要您看；写了评语，组员能看到。"}],
+  users:[{v:"users",el:"#usersTbl",t:"全部用户",d:"只有主账号能看到。这里列出平台上所有人，点一行看他的详细记录。"},
+    {el:"#usersTbl [data-op=lead]",t:"设为带领者",d:"想让某人带小组：先点“设为带领者”。之后他可以在自己的后台新建小组；你也可以在下拉框选一个小组，点“把小组交给他”。"},
+    {el:"#usersTbl select[data-g]",t:"加进小组",d:"在下拉框选小组，点“加进小组”，就把这个人加成那个组的组员（不是带领者）。"}]};
+const HELP=[["invite","邀请组员加入","把邀请码发给组员，组员在游戏里自己加入。邀请码传开了可以换一个。"],
+  ["acct","组员账号","组员不会注册？在这里批量建账号，每人一个登录名和初始密码；忘了密码可以重置；可以复制或打印全组账号。"],
+  ["set","作业设置","默认没有作业。可以要求练习时长、过关数，或两样都要；可以每天、只限今天，或截止到某天。"],
+  ["check","作业检查","看每天谁完成了作业、练了多久、过了几关；点一个人看他一周的记录。"],
+  ["stats","学习情况","全组的练习时间、过关数、星星和测验成绩。"],
+  ["write","造句","看组员在神学词汇里写的英文句子，写评语。"],
+  ["users","全部用户（主账号）","平台上所有人。怎样让别人成为带领者：先在这里点“设为带领者”，他就能在自己的后台新建小组；或者你建好小组，选中后点“把小组交给他”。",true]];
+let TOUR=null;
+function tourEnd(){if(TOUR&&TOUR.name==="start")try{localStorage.setItem("xb-leader-tour","1")}catch(e){}TOUR=null;$("#tour").hidden=true;$("#tourHi").hidden=true}
+function tour(name){const L=TOURS[name];if(!L)return;TOUR={name,L,i:0};tourShow(1)}
+function tourEl(s){const e=document.querySelector(s.el);return e&&e.getClientRects().length?e:null}
+function tourShow(dir){const T=TOUR;if(!T)return;
+  while(T.i>=0&&T.i<T.L.length){const s=T.L[T.i];if(s.v&&s.v!==VIEW)setView(s.v);if(tourEl(s))break;T.i+=dir}
+  if(T.i<0){T.i=0;return tourShow(1)}if(T.i>=T.L.length)return tourEnd();
+  const s=T.L[T.i],el=tourEl(s);el.scrollIntoView({block:"center",behavior:"instant"});
+  $("#tourT").textContent=s.t;$("#tourD").textContent=s.d;$("#tourStep").textContent=`${T.i+1} / ${T.L.length}`;
+  $("#tourPrev").hidden=T.i===0;$("#tourNext").textContent=T.i===T.L.length-1?"完成":"下一步";$("#tour").hidden=false;$("#tourHi").hidden=false;
+  requestAnimationFrame(()=>{const r=el.getBoundingClientRect(),h=$("#tourHi"),b=$("#tour"),pad=6;
+    Object.assign(h.style,{left:r.left-pad+"px",top:r.top-pad+"px",width:r.width+pad*2+"px",height:Math.min(r.height,innerHeight-20)+pad*2+"px"});
+    const bh=b.offsetHeight,bw=b.offsetWidth,below=r.bottom+12+bh<innerHeight;
+    b.style.top=(below?r.bottom+12:Math.max(12,r.top-12-bh))+"px";b.style.left=Math.min(Math.max(12,r.left),innerWidth-bw-12)+"px"})}
+$("#tourNext").onclick=()=>{if(!TOUR)return;TOUR.i++;tourShow(1)};$("#tourPrev").onclick=()=>{if(!TOUR)return;TOUR.i--;tourShow(-1)};$("#tourSkip").onclick=tourEnd;
+addEventListener("resize",()=>{if(TOUR)tourShow(1)});addEventListener("keydown",e=>{if(e.key==="Escape"){if(TOUR)tourEnd();$("#helpPanel").hidden=true}});
+$("#helpBtn").onclick=()=>{const adm=!!(ME&&ME.is_admin&&TOK);
+  $("#helpList").innerHTML=HELP.filter(h=>!h[3]||adm).map(([k,t,d])=>`<div class="helpi"><h3>${t}</h3><p>${d}</p><button class="btn ghost small" type="button" data-tour="${k}">带我走一遍</button></div>`).join("");
+  $("#helpList").querySelectorAll("[data-tour]").forEach(b=>b.onclick=()=>{$("#helpPanel").hidden=true;
+    if(!CID&&b.dataset.tour!=="users"){$("#appMsg").textContent="先在左栏新建一个小组，才能看这一项。";return}tour(b.dataset.tour)});
+  $("#helpPanel").hidden=false};
+$("#helpClose").onclick=()=>$("#helpPanel").hidden=true;$("#helpPanel").onclick=e=>{if(e.target.id==="helpPanel")$("#helpPanel").hidden=true};
 </script>
 </body>
 </html>

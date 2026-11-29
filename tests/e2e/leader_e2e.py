@@ -32,7 +32,7 @@ def fixtures(admin, leader=True, bad_login=False):
         "admin_set_leader": None, "admin_add_member": None, "admin_transfer_group": None,
     }
 
-async def run(p, admin, leader=True, bad_login=False, key=None):
+async def run(p, admin, leader=True, bad_login=False, key=None, tour=False):
     calls = []
     b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     pg = await (await b.new_context(viewport={"width": 1100, "height": 900})).new_page(); errs = []
@@ -46,6 +46,7 @@ async def run(p, admin, leader=True, bad_login=False, key=None):
             await route.fulfill(status=400, content_type="application/json", body=json.dumps({"message": v["__error"]})); return
         await route.fulfill(status=200, content_type="application/json", body=json.dumps(v))
     await pg.route("**/rest/v1/rpc/*", handle)
+    if not tour: await pg.add_init_script("try{localStorage.setItem('xb-leader-tour','1')}catch(e){}")
     await pg.goto(URL + (f"#k={key}" if key else "")); await pg.wait_for_timeout(800)
     if key: await pg.wait_for_timeout(800); return b, pg, calls, errs
     await pg.fill("#user", "zzlead"); await pg.fill("#pass", "123456"); await pg.click("#authGo"); await pg.wait_for_timeout(1200)
@@ -127,6 +128,31 @@ async def main():
         # 专属链接（没有登录凭证）：主账号也看不到“全部用户”，不会被踢出
         b, pg, calls, errs = await run(p, admin=True, key="k" * 24)
         check(await pg.locator("#app").is_visible() and await pg.locator("#vUsers").is_hidden(), "专属链接打开时不显示“全部用户”")
+        await b.close()
+        # 使用说明：第一次进来有导览；功能介绍按钮；每个功能旁的说明
+        b, pg, calls, errs = await run(p, admin=False, tour=True)
+        check(await pg.locator("#tour").is_visible() and "小组" in await pg.inner_text("#tour"), "第一次进来自动出现导览")
+        n = 0
+        while await pg.locator("#tour").is_visible() and n < 15:
+            await pg.click("#tourNext"); await pg.wait_for_timeout(250); n += 1
+        check(await pg.locator("#tour").is_hidden() and 3 <= n <= 12, f"导览一步步走完（{n} 步）")
+        await pg.reload(); await pg.wait_for_timeout(1500)
+        check(await pg.locator("#tour").is_hidden(), "走完以后再进来不再自动出现")
+        check("组员在游戏" in await pg.inner_text("#gHead"), "邀请码旁边有说明：组员怎么用邀请码加入")
+        check("新建" in await pg.inner_text(".side"), "左栏有说明：怎么新建小组")
+        await pg.click("#helpBtn"); await pg.wait_for_timeout(300)
+        hp = await pg.inner_text("#helpPanel")
+        check(await pg.locator("#helpPanel").is_visible() and all(k in hp for k in ["邀请码", "组员账号", "作业设置", "作业检查", "学习情况", "造句"]), "功能介绍列出每个功能")
+        check("全部用户" not in hp, "带领者的功能介绍里没有主账号才有的“全部用户”")
+        await pg.click('#helpPanel [data-tour="acct"]'); await pg.wait_for_timeout(400)
+        check(await pg.locator("#helpPanel").is_hidden() and await pg.get_attribute("#vAcct", "aria-pressed") == "true" and "批量建账号" in await pg.inner_text("#tour"), "功能介绍里的链接跳到“组员账号”的导览")
+        await pg.click("#tourSkip"); await pg.wait_for_timeout(200)
+        check(await pg.locator("#tour").is_hidden(), "导览可以随时跳过")
+        check(errs == [], f"使用说明没有页面错误 {errs[:2]}")
+        all_calls += calls; await b.close()
+        b, pg, calls, errs = await run(p, admin=True)
+        await pg.click("#helpBtn"); await pg.wait_for_timeout(300)
+        check("全部用户" in await pg.inner_text("#helpPanel") and "带领者" in await pg.inner_text("#helpPanel"), "主账号的功能介绍里有“全部用户”和怎么设带领者")
         # 每个调用都和真实函数签名一致
         bad = [(f, sorted(set(a) - SIGS.get(f, set()))) for f, a in all_calls if f not in SIGS or set(a) - SIGS[f]]
         check(not bad, f"所有调用的函数名和参数名都存在于数据库 {bad[:4]}")
