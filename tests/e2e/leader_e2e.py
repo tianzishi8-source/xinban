@@ -103,6 +103,10 @@ async def main():
         check(await pg.locator("#vUsers").is_visible(), "主账号看得到“全部用户”")
         await pg.click("#vUsers"); await pg.wait_for_timeout(600)
         check("km01" in await pg.inner_text("#usersTbl"), "“全部用户”列出用户")
+        sel = '#usersTbl tr[data-id="11"] select[data-g]'
+        check(await pg.locator(sel).input_value() == "" and await pg.locator(sel + ' option[value="1"]').is_disabled(), "小组下拉默认“选小组…”，已在的组不能选")
+        await pg.click('#usersTbl tr[data-id="11"] button[data-op="add"]'); await pg.wait_for_timeout(200)
+        check(not any(c[0] == "admin_add_member" for c in calls) and "先选" in await pg.inner_text("#appMsg"), "没选小组点“加进小组”只提示")
         await pg.fill("#uq", "km"); await pg.press("#uq", "Enter"); await pg.wait_for_timeout(500)
         check(any(c[0] == "admin_users" and c[1].get("p_q") == "km" for c in calls), "可以搜索用户")
         check(await pg.locator("#gHead").is_hidden(), "“全部用户”页不显示小组标题")
@@ -112,8 +116,8 @@ async def main():
         check(any(c[0] == "admin_set_leader" and c[1] == {"p_token": "T", "p_user": 11, "p_on": True} for c in calls), "可以指定带领者")
         check(errs == [], f"主账号页面没有报错 {errs[:2]}")
         # 把当前小组交给带领者（km01 不是带领者，所以用 fixture 里把他改成带领者再画一次）
-        await pg.evaluate("USERS[1].is_leader=true;drawUsers()")
-        await pg.click('#usersTbl tr[data-id="11"] [data-op="give"]'); await pg.wait_for_timeout(500)
+        await pg.evaluate("USERS[1].is_leader=true;USERS[1].groups=null;drawUsers()")
+        await pg.select_option('#usersTbl tr[data-id="11"] select[data-g]', "1"); await pg.click('#usersTbl tr[data-id="11"] [data-op="give"]'); await pg.wait_for_timeout(500)
         check(any(c[0] == "admin_transfer_group" and c[1].get("p_group") == 1 and c[1].get("p_leader") == 11 for c in calls), "主账号可以把小组交给带领者")
         all_calls += calls; await b.close()
         # 登录失败用 {error} 返回时也能提示

@@ -402,16 +402,17 @@ function showView(){if(VIEW==="users"&&!(ME&&ME.is_admin&&TOK))VIEW="hw";if(!CID
 let USERS=[];
 async function loadUsers(){const {data,error}=await SB.rpc("admin_users",{p_q:$("#uq").value.trim()});if(error){$("#appMsg").textContent=errText(error);return}USERS=data||[];drawUsers()}
 function drawUsers(){const t=$("#usersTbl");if(!USERS.length){t.innerHTML=`<tbody><tr><td class="empty">没有找到。</td></tr></tbody>`;return}
-  const opts=CLASSES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  const has=CLASSES.length,opts=u=>{const mine=(u.groups||"").split(/[,，、]\s*/);return `<option value="" selected>选小组…</option>`+CLASSES.map(c=>mine.includes(c.name)?`<option value="${c.id}" disabled>${esc(c.name)}（已在组里）</option>`:`<option value="${c.id}">${esc(c.name)}</option>`).join("")};
   setTimeout(()=>t.querySelectorAll("tbody tr[data-id]").forEach(tr=>{tr.style.cursor="pointer";tr.title="点一下看这个人的详细记录";
     tr.onclick=e=>{if(e.target.closest("button,select"))return;openDetail(+tr.dataset.id)}}),0);
   t.innerHTML=`<thead><tr><th>显示名</th><th>登录名</th><th>小组</th><th>星星</th><th>身份</th><th class="ops"></th></tr></thead><tbody>`+USERS.map(u=>`<tr data-id="${u.id}">
     <td>${esc(u.name)}${u.show_on_board?"":' <span class="hint">（总榜已隐藏）</span>'}</td><td class="pw">${esc(u.username)}</td><td>${esc(u.groups||"—")}</td><td>${u.stars}</td>
     <td>${u.is_admin?"主账号":u.is_leader?"带领者":"用户"}</td>
     <td class="ops"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap">${u.is_admin?"":`<button class="btn ghost small" data-op="lead">${u.is_leader?"取消带领者":"设为带领者"}</button>`}
-      ${opts?`<select data-g style="width:auto">${opts}</select><button class="btn ghost small" data-op="add">加进小组</button>${u.is_leader&&!u.is_admin?'<button class="btn ghost small" data-op="give">把小组交给他</button>':""}`:""}</div></td></tr>`).join("")+`</tbody>`;
+      ${has?`<select data-g style="width:auto">${opts(u)}</select><button class="btn ghost small" data-op="add">加进小组</button>${u.is_leader&&!u.is_admin?'<button class="btn ghost small" data-op="give">把小组交给他</button>':""}`:""}</div></td></tr>`).join("")+`</tbody>`;
   t.querySelectorAll("button[data-op]").forEach(b=>b.onclick=async()=>{const tr=b.closest("tr"),id=+tr.dataset.id,u=USERS.find(x=>x.id===id);let r;
     if(b.dataset.op==="lead"){if(u.is_leader&&!confirm(`取消 ${u.name} 的带领者资格？他带的小组会转给主账号。`))return;r=await SB.rpc("admin_set_leader",{p_user:id,p_on:!u.is_leader})}
+    else if(!tr.querySelector("[data-g]").value){$("#appMsg").textContent="先选一个小组。";return}
     else if(b.dataset.op==="give"){const g=+tr.querySelector("[data-g]").value,gn=(CLASSES.find(c=>c.id===g)||{}).name||"";if(!confirm(`把“${gn}”交给 ${u.name} 带领？`))return;r=await SB.rpc("admin_transfer_group",{p_group:g,p_leader:id})}
     else r=await SB.rpc("admin_add_member",{p_group:+tr.querySelector("[data-g]").value,p_user:id});
     if(r.error){$("#appMsg").textContent=errText(r.error);return}$("#appMsg").textContent="";await loadUsers();loadClasses(CID)})}
