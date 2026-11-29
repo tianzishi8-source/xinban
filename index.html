@@ -52,6 +52,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .mecheck{display:flex;align-items:center;gap:8px;margin-top:10px}.mewarn{color:#b8572e;border-color:#e3a98a}
 .megrp{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .mepanel a.btn{text-decoration:none}
+.mpentry{margin-top:18px;padding-top:16px;border-top:1px dashed var(--hair,#e3d3b4);width:100%}.mpentry h3{margin:0 0 4px}
+.mpbox{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin:0 auto}
+.mpbox .panel{align-items:center;text-align:center;display:flex;flex-direction:column;gap:10px}
+.mpcode{font:900 64px/1.1 var(--f-head);letter-spacing:.18em;color:#5f45cf}
+.mpteams{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.mpteam{border-radius:16px;padding:10px;background:rgba(255,255,255,.65);border:2px solid #2c84d8;text-align:left}.mpteam.b{border-color:#f08a17}
+.mpteam h4{margin:0 0 6px;color:#2c84d8}.mpteam.b h4{color:#f08a17}.mpname{padding:3px 0}.mpname.me{font-weight:800}.mpteam .chip{margin-top:8px}
+.mpform{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px;text-align:left}.mpform input,.mpform select{font:600 18px/1.4 var(--f-body);padding:10px 12px;border-radius:14px;border:1px solid var(--hair,#e3d3b4);background:#fff;width:100%;box-sizing:border-box}
+.mpform .rad{display:flex;gap:8px;align-items:flex-start;font-weight:600}.mpform .rad input{width:auto;margin-top:4px}.mpform .rad small{display:block;font-weight:400;color:var(--muted)}
+.mpcd{font:900 84px/1 var(--f-head);text-align:center;color:#5f45cf;padding:30px 0}
+.mpopts{display:grid;gap:10px}.mpopts .opt{font-size:20px;padding:16px 12px}.mpopts .opt[disabled]{opacity:.45}
+.mpopts.view .opt{pointer-events:none}.mpbig .qtext{font-size:34px}.mpbig .mpopts{grid-template-columns:1fr 1fr}.mpbig .mpopts .opt{font-size:26px}
+.mpfb{text-align:center;font-weight:700;min-height:1.6em}.mpaway{background:#fff3d6;border:1px solid #e8c07a;border-radius:12px;padding:8px 12px;text-align:center}
+.mprank{width:100%;max-width:380px;text-align:left}.mprank div{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid var(--hair,#eee)}.mprank .a{color:#2c84d8}.mprank .b{color:#f08a17}
 .offtip{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;gap:10px;align-items:center;max-width:560px;margin:0 auto;padding:10px 12px;border-radius:16px;background:#fffaf0;border:1.5px solid var(--creamEdge,#e8d3a8);box-shadow:0 6px 20px rgba(80,50,10,.18);font-size:14px;line-height:1.5;color:var(--ink,#4a3519)}.offtip span{flex:1}.offtip .chip{flex:none}
 .mehead{display:flex;align-items:center;gap:14px;margin:6px 0 14px}.mehead b{display:block;font-size:20px}.mehead .hint{display:block;margin-top:2px}
 .meava{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 22px/1 var(--f-body);color:#fff;background:linear-gradient(180deg,#d9a35c,#b07a3a)}
@@ -956,8 +970,11 @@ body.dshake main{animation:dshake .28s}
       <h2>对战</h2><p class="hint">把平板或电脑放在两队中间，左边蓝营，右边橙营。</p><p class="hint kbOnly"><b>电脑上：</b>蓝营按键盘 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>，橙营按 <kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd>，两队可以同时按（也可以各接一个 USB 键盘）。</p><p class="hint touchOnly">两边可以同时点。</p><p class="hint phoneOnly">手机屏幕太小，两队挤在一起不好点，建议换平板或电脑来对战。</p>
       <div class="acts"><button class="btn blue" id="dQuiz">抢答对战（先到 7 分）</button><button class="btn" id="dRace">拼句赛跑</button></div>
       <p class="hint">拼句赛跑用的经文：<b id="raceRef"></b>（闯关里最近练的那一关）</p>
+      <div class="mpentry"><h3>多设备对战</h3><p class="hint">每人用自己的手机或平板，输入房间码加入，分蓝营、橙营抢答。</p>
+        <div class="acts"><button class="btn" id="mpNew" type="button">开房间</button><button class="btn blue" id="mpJoinBtn" type="button">加入房间</button></div></div>
     </div>
   </section>
+  <section class="screen" id="mp" hidden><div id="mpBox" class="mpbox"></div></section>
   <section class="screen" id="duel" hidden><div id="duelBox" style="display:flex;flex-direction:column;gap:12px"></div></section>
 
   <section class="screen" id="result" hidden><div class="result" id="resBox"></div></section>
@@ -1183,7 +1200,7 @@ addEventListener("popstate",()=>{if(skipPop){skipPop=false;return}if(SCR==="home
   const up=SCR==="mem"?"map":SCR==="duel"?"duelPick":"home";if(up!=="home")history.pushState({xb:1},"");
   navPop=true;try{up==="map"?openMap():show(up)}finally{navPop=false}});
 function show(id){if(!navPop){if(SCR==="home"&&id!=="home")history.pushState({xb:1},"");else if(id==="home"&&SCR!=="home"&&history.state&&history.state.xb){skipPop=true;history.back()}}SCR=id;
-  if(id!=="duel"){BGM.stop();if(DQ&&DQ.iv){clearInterval(DQ.iv);DQ.iv=0}document.body.classList.remove("dshake")}stopNow();stopNow=()=>{};document.body.dataset.screen=id;["home","map","teacher","mem","test","duelPick","duel","result","board","import","vocab","review","me"].forEach(s=>$("#"+s).hidden=s!==id);
+  if(id!=="duel"){BGM.stop();if(DQ&&DQ.iv){clearInterval(DQ.iv);DQ.iv=0}document.body.classList.remove("dshake")}stopNow();stopNow=()=>{};document.body.dataset.screen=id;["home","map","teacher","mem","test","duelPick","duel","result","board","import","vocab","review","me","mp"].forEach(s=>$("#"+s).hidden=s!==id);
   $("#homeBtn").hidden=id==="home";scrollTo({top:0});if(id==="home")renderHome()}
 $("#homeBtn").onclick=()=>show("home");
 const CN="一二三四五六七八九十";const cnNum=t=>{const m=t.match(/第([一二三四五六七八九十]+)课/);if(!m)return 99;const x=m[1];if(x==="十")return 10;if(x.startsWith("十"))return 10+CN.indexOf(x[1])+1;if(x.endsWith("十"))return (CN.indexOf(x[0])+1)*10;return CN.indexOf(x)+1};
@@ -2281,6 +2298,95 @@ function vFinish(){const stars=V.miss<=2?3:V.miss<=5?2:1;
 document.querySelectorAll("#vTabs button").forEach(b=>b.onclick=()=>{VSTATE.p=b.dataset.p;store.set("xb-vpack",VSTATE.p);vHome()});
 $("#vBack").onclick=()=>{show("home");renderHome()};
 $("#goVocab").onclick=()=>{if(hwBlock("all"))return;vHome()};
+
+/* ===== 多设备对战（房间码）：设备之间不直接连，都通过服务器；每 0.7 秒问一次房间状态。
+   谁先答对由服务器判；正确答案只在这题结束后才发下来。开房间的设备负责出题（用它当前的经文包和语言）。 ===== */
+let MP=store.get("xb-mp",null),MPS=null,MPK="",MPbusy=false,MPnext=false,MPdone=null,MPmine=null;
+const mpSave=()=>store.set("xb-mp",MP);
+function mpSafe(h){const t=document.createElement("template");t.innerHTML=h||"";const out=document.createElement("div");
+  (function walk(src,dst){for(const n of [...src.childNodes]){if(n.nodeType===3)dst.appendChild(document.createTextNode(n.textContent));
+    else if(n.nodeType===1){if(n.tagName==="SPAN"&&/^(gap|dim)$/.test(n.className)){const x=document.createElement("span");x.className=n.className;walk(n,x);dst.appendChild(x)}else walk(n,dst)}}})(t.content,out);return out.innerHTML}
+const mpErr=e=>({NO_ROOM:"房间码不对，或者房间已经结束了。",ROOM_FULL:"房间满了（每营最多 8 人）。",BAD_NAME:"请输入昵称。",NEED_PLAYERS:"两个营都要至少有一个人才能开始。",NOT_HOST:"只有开房间的人能操作。"}[e.code]||"连不上网络，请稍后再试。");
+function mpForm(kind){show("mp");MP=null;MPS=null;MPK="";const box=$("#mpBox"),logged=!!ACC.tok;
+  box.innerHTML=kind==="new"?`<div class="panel"><h2>开房间</h2><div class="mpform">
+      <label class="rad"><input type="radio" name="mpMode" value="play" checked><span>我也一起玩<small>两个人各用自己的手机比，或者开房间的人也答题。</small></span></label>
+      <label class="rad"><input type="radio" name="mpMode" value="screen"><span>大屏主持<small>这台设备放在投影或电视上，只显示题目和比分，不答题。</small></span></label>
+      <label>先到几分获胜<select id="mpTarget"><option>5</option><option selected>7</option><option>10</option></select></label>
+      ${logged?"":`<label>我的昵称<input id="mpName" maxlength="12" placeholder="别人看到的名字"></label>`}
+      <p class="hint">题目用你现在的经文包：<b>${esc(packTitle(PACK))}</b></p>
+      <button class="btn" id="mpGo" type="button">开房间</button><p class="msg err" id="mpMsg"></p></div><button class="chip" id="mpBack" type="button">返回</button></div>`
+    :`<div class="panel"><h2>加入房间</h2><div class="mpform">
+      <label>房间码<input id="mpCode" inputmode="numeric" maxlength="4" placeholder="4 位数字" autocomplete="off"></label>
+      ${logged?`<p class="hint">用你的显示名“${esc(ACC.name)}”加入。</p>`:`<label>我的昵称<input id="mpName" maxlength="12" placeholder="别人看到的名字"></label>`}
+      <button class="btn blue" id="mpGo" type="button">加入</button><p class="msg err" id="mpMsg"></p></div><button class="chip" id="mpBack" type="button">返回</button></div>`;
+  $("#mpBack").onclick=()=>show("duelPick");
+  $("#mpGo").onclick=async()=>{const nm=logged?ACC.name:($("#mpName")?$("#mpName").value.trim():""),m=$("#mpMsg");
+    try{if(kind==="new"){const mode=document.querySelector('input[name="mpMode"]:checked').value;
+        if(mode==="play"&&!nm){m.textContent="请输入昵称。";return}
+        const r=await rpc("duel_create",{p_mode:mode,p_target:+$("#mpTarget").value,p_name:nm||"主持",p_token:ACC.tok||null});MP={code:r.code,seat:r.seat}}
+      else{const c=$("#mpCode").value.trim();if(!/^\d{4}$/.test(c)){m.textContent="房间码是 4 位数字。";return}if(!nm){m.textContent="请输入昵称。";return}
+        const r=await rpc("duel_join",{p_code:c,p_name:nm,p_token:ACC.tok||null});MP={code:c,seat:r.seat}}
+      mpSave();mpOpen()}catch(e){m.textContent=mpErr(e)}}}
+$("#mpNew").onclick=()=>mpForm("new");$("#mpJoinBtn").onclick=()=>mpForm("join");
+function mpOpen(){show("mp");$("#accBox").hidden=true;MPK="";MPS=null;$("#mpBox").innerHTML=`<div class="panel"><p class="hint">正在进入房间……</p></div>`;mpPoll()}
+function mpQuit(){if(MP)rpc("duel_leave",{p_code:MP.code,p_seat:MP.seat}).catch(()=>{});MP=null;MPS=null;mpSave();show("duelPick")}
+async function mpPoll(){if(MPbusy||!MP||$("#mp").hidden)return;MPbusy=true;const t0=Date.now();
+  try{const s=await rpc("duel_state",{p_code:MP.code,p_seat:MP.seat}),t1=Date.now(),mid=t0+(t1-t0)/2;
+    s.showAt=mid+(s.show_in||0);s.endAt=mid+(s.end_in||0);MPS=s;mpRender();mpHost()}
+  catch(e){if(e.code==="NO_ROOM"){MP=null;mpSave();$("#mpBox").innerHTML=`<div class="panel"><p>这个房间已经结束了。</p><button class="btn" id="mpBack" type="button">返回</button></div>`;$("#mpBack").onclick=()=>show("duelPick")}}
+  finally{MPbusy=false}}
+setInterval(mpPoll,700);
+/* 开房间的设备：开始后、每题结束 2 秒后，出下一题 */
+async function mpHost(){const s=MPS;if(!s||!s.host||s.status!=="play"||MPnext)return;
+  if(s.qno>0&&!s.done){MPdone=null;return}
+  if(s.qno>0){if(!MPdone||MPdone.q!==s.qno)MPdone={q:s.qno,at:Date.now()};if(Date.now()-MPdone.at<2200)return}
+  MPnext=true;try{const q=makeQ(LIB,true),opts=shuffle(uniq(q.opts));await rpc("duel_next",{p_code:MP.code,p_seat:MP.seat,p_q:{type:q.type,html:q.html,opts,small:!!q.small},p_ans:q.ans});mpPoll()}
+  catch(e){}finally{MPnext=false}}
+function mpRender(){const s=MPS,box=$("#mpBox");if(!s||!MP)return;
+  const me=s.players.find(p=>p.me),pl=t=>s.players.filter(p=>p.team===t),TN={a:"蓝营",b:"橙营"};
+  if(s.status==="wait"){const k="w"+JSON.stringify(s.players);if(k===MPK)return;MPK=k;
+    const col=t=>`<div class="mpteam ${t}"><h4>${TN[t]} · ${pl(t).length}/8</h4>${pl(t).map(p=>`<div class="mpname${p.me?" me":""}">${esc(p.name)}${p.me?"（我）":""}</div>`).join("")||'<p class="hint">还没有人</p>'}${me&&me.team!==t?`<button class="chip" type="button" data-team="${t}">换到${TN[t]}</button>`:""}</div>`;
+    box.innerHTML=`<div class="panel"><p class="hint">房间码</p><div class="mpcode">${s.code}</div>
+      <p class="hint">其他人在“对战 → 加入房间”输入这 4 位数字。先到 ${s.target} 分的营获胜。</p>
+      <div class="mpteams">${col("a")}${col("b")}</div>
+      ${s.host?`<button class="btn" id="mpStart" type="button"${pl("a").length&&pl("b").length?"":" disabled"}>开始</button><p class="hint">两个营都要有人才能开始。</p>`:'<p class="hint">等开房间的人点“开始”……</p>'}
+      <p class="msg err" id="mpMsg"></p><button class="chip" id="mpLeave" type="button">${s.host?"解散房间":"离开房间"}</button></div>`;
+    box.querySelectorAll("[data-team]").forEach(b=>b.onclick=async()=>{try{await rpc("duel_team",{p_code:MP.code,p_seat:MP.seat,p_team:b.dataset.team});MPK="";mpPoll()}catch(e){$("#mpMsg").textContent=mpErr(e)}});
+    if($("#mpStart"))$("#mpStart").onclick=async()=>{try{await rpc("duel_start",{p_code:MP.code,p_seat:MP.seat});mpPoll()}catch(e){$("#mpMsg").textContent=mpErr(e)}};
+    $("#mpLeave").onclick=mpQuit;return}
+  if(s.status==="end"){const k="e"+s.a+":"+s.b;if(k===MPK)return;MPK=k;BGM.stop();
+    const w=s.a>=s.target?"a":s.b>=s.target?"b":null;if(w)sfx.win&&sfx.win();
+    const R=[...s.players].sort((x,y)=>y.correct-x.correct);
+    box.innerHTML=`<div class="panel"><h2>${w?TN[w]+"得胜！":"房间已结束"}</h2><div class="duelTop" style="width:100%"><span class="a">${s.a}</span><i class="vs">VS</i><span class="b">${s.b}</span></div>
+      <div class="mprank" style="margin-top:26px">${R.map(p=>`<div><span class="${p.team}">${esc(p.name)}${p.me?"（我）":""}</span><b>答对 ${p.correct}</b></div>`).join("")}</div>
+      <p class="hint">对战结果不记进成绩和榜单。</p><button class="btn" id="mpLeave" type="button">返回</button></div>`;
+    $("#mpLeave").onclick=()=>{MP=null;mpSave();show("duelPick")};return}
+  const big=!me;
+  if(MPK!=="q"+s.qno){MPK="q"+s.qno;MPmine=null;
+    box.innerHTML=`<div class="duelTop"><span class="a" id="mpA">${s.a}</span><i class="vs">VS</i><span class="b" id="mpB">${s.b}</span><small>房间码 ${s.code} · 先到 ${s.target} 分${me?` · 我在${TN[me.team]}`:""}</small></div>
+      <div class="mpaway" id="mpAway" hidden>开房间的人掉线了，等他回来……</div>
+      <div class="mpcd" id="mpCd"></div>
+      <div id="mpQA" hidden${big?' class="mpbig"':""}><div class="dtimer"><i id="mpBar"></i></div>
+        <div class="duelQ"><span class="qtype">${esc((s.q||{}).type||"")}</span><p class="qtext"${(s.q||{}).small&&!big?' style="font-size:18px"':""}>${mpSafe((s.q||{}).html)}</p></div>
+        <div class="mpopts${me?"":" view"}">${((s.q||{}).opts||[]).map(o=>`<button class="opt" type="button" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+        <p class="mpfb" id="mpFb"></p></div>
+      <div class="row center"><button class="chip" id="mpLeave" type="button">${s.host?"结束这局":"离开房间"}</button></div>`;
+    $("#mpLeave").onclick=()=>{if(confirm(s.host?"结束这局？所有人都会退出。":"离开这个房间？"))mpQuit()};
+    box.querySelectorAll(".mpopts .opt").forEach(b=>b.onclick=async()=>{if(!me||MPmine||!MPS||MPS.done||MPS.locked||Date.now()<MPS.showAt)return;MPmine="wait";
+      try{const r=await rpc("duel_answer",{p_code:MP.code,p_seat:MP.seat,p_qno:s.qno,p_choice:b.dataset.v});MPmine=r.result;
+        if(r.result==="right"){b.classList.add("right");sfx.ok(3);$("#mpFb").textContent="答对了！"}
+        else if(r.result==="wrong"){b.classList.add("wrong","shake");sfx.bad();$("#mpFb").textContent="答错了，这题不能再答"}
+        else if(r.result==="early")MPmine=null;else $("#mpFb").textContent="慢了一步";mpPoll()}catch(e){MPmine=null}})}
+  $("#mpA").textContent=s.a;$("#mpB").textContent=s.b;$("#mpAway").hidden=!s.host_away;
+  if(s.locked)box.querySelectorAll(".mpopts .opt").forEach(b=>b.disabled=true);
+  if(s.done){box.querySelectorAll(".mpopts .opt").forEach(b=>{b.disabled=b.dataset.v!==s.ans;if(b.dataset.v===s.ans)b.classList.add("right")});
+    $("#mpFb").textContent=s.winner?`${s.winner} 答对了！`:`没人答对。正确答案：${s.ans||""}`}}
+/* 倒数和计时条 */
+setInterval(()=>{const s=MPS;if(!s||$("#mp").hidden||s.status!=="play"||!s.qno||!$("#mpCd"))return;const now=Date.now(),qa=$("#mpQA");
+  if(now<s.showAt){$("#mpCd").hidden=false;$("#mpCd").textContent=Math.ceil((s.showAt-now)/1000);qa.hidden=true}
+  else{$("#mpCd").hidden=true;qa.hidden=false;const b=$("#mpBar");if(b){const left=Math.max(0,(s.endAt-now)/12000);b.style.width=(s.done?0:left*100)+"%";b.classList.toggle("hot",left<.34)}}},100);
+/* 刷新或重新打开页面：还在房间里就自动回去 */
+if(MP)rpc("duel_state",{p_code:MP.code,p_seat:MP.seat}).then(s=>{if(s.status!=="end")mpOpen();else{MP=null;mpSave()}}).catch(e=>{if(e.code==="NO_ROOM"){MP=null;mpSave()}});
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 /* 离线提示（只提示一次）：微信里离线缓存不可靠；iPhone 的 Safari 添加到主屏幕才能长期离线 */
 (()=>{const ua=navigator.userAgent,wx=/MicroMessenger/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua),solo=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
