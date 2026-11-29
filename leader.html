@@ -147,6 +147,9 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
   .sideh{display:none}.glist{flex-direction:row;flex-wrap:wrap;gap:6px}.gbtn{width:auto;flex:none;padding:7px 12px;border-color:var(--line)}
   .usersbtn{margin:0;border-radius:12px;padding:7px 12px}.newg{flex-basis:100%;flex-direction:row;margin:0;padding:0;border:0}.newg input{flex:1}
   .ghead .tabs{overflow-x:auto;flex-wrap:nowrap}.ghead .tabs button{flex:none}}
+.hwform fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 14px 4px;margin:0 0 12px}.hwform legend{font-weight:700;padding:0 6px}
+.hwform .row{align-items:center;gap:8px;flex-wrap:wrap}.hwform select{width:auto}.hwform .rad{white-space:nowrap}.hwform label{flex-direction:row;align-items:center;gap:6px}.hwform .rad{margin-right:14px}
+.hwform input[type=checkbox],.hwform input[type=radio]{width:auto}
 </style>
 </head>
 <body>
@@ -195,8 +198,24 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
       <div id="setView" hidden>
         <div class="card">
           <h2 style="font-size:20px">作业设置</h2>
-          <p class="hint">作业经文包：组员的测验榜默认显示它。每天关数大于 0 时，组员每天要先在这个经文包里过完这么多个新关卡，才能玩其他经文包、对战和词汇。填 0 表示不布置作业。</p>
-          <form id="hwForm" class="row" style="gap:10px" title="作业经文包：组员的测验榜默认显示它；每天关数大于 0 时，组员要先过完今天的新关卡，才能玩其他经文包、对战和词汇。"><label for="hwPack" style="flex-direction:row;align-items:center;gap:6px;white-space:nowrap">作业经文包<input id="hwPack" list="hwList" placeholder="未设置" maxlength="40" style="width:130px"></label><label for="hwDaily" style="flex-direction:row;align-items:center;gap:6px;white-space:nowrap" title="每天要完成的新关卡数。完成前，组员不能玩其他经文包、对战和词汇。填 0 表示不限制。">每天<input id="hwDaily" type="number" min="0" max="50" inputmode="numeric" style="width:56px;text-align:center" placeholder="0">关</label><button class="btn small" type="submit">保存</button><span class="hint" id="hwMsg"></span></form>
+          <p class="tip">默认没有作业，组员那边不显示、不锁。布置作业后，组员要先完成作业，才能用对战、词汇和其他经文包。可以只设一项要求，也可以两项都设（两项都完成才算完成）。</p>
+          <p class="hint" id="hwNow"></p>
+          <form id="hwForm" class="hwform">
+            <fieldset><legend><label><input type="checkbox" id="hwUseMin"> 练习时长</label></legend>
+              <div class="row">至少<input id="hwMin" type="number" min="1" max="600" inputmode="numeric" style="width:70px">分钟，
+                在<input id="hwMinPack" list="hwList" placeholder="不限经文包" maxlength="40" style="width:170px">里，
+                算<select id="hwMinMode"><option value="both">闯关和测验都算</option><option value="map">只算闯关</option><option value="test">只算测验</option></select></div>
+              <p class="hint">经文包不填就是不限：组员在任何经文包里练都算。</p></fieldset>
+            <fieldset><legend><label><input type="checkbox" id="hwUseLv"> 过关</label></legend>
+              <div class="row">在<input id="hwLvPack" list="hwList" placeholder="选一个经文包" maxlength="40" style="width:170px">里过<input id="hwLv" type="number" min="1" max="200" inputmode="numeric" style="width:70px">个新关卡</div>
+              <p class="hint">只算以前没过过的关卡。没完成前，组员只能在这个经文包里闯关和测验。</p></fieldset>
+            <fieldset><legend>时间</legend>
+              <div class="row"><label class="rad"><input type="radio" name="hwSched" value="daily" checked> 每天</label>
+                <label class="rad"><input type="radio" name="hwSched" value="today"> 只限今天</label>
+                <label class="rad"><input type="radio" name="hwSched" value="until"> 截止到 <input type="date" id="hwEnd"></label></div>
+              <p class="hint">每天：每天都要完成一次。截止到某天：从今天起累计，截止前完成就行，组员那边显示还剩几天。</p></fieldset>
+            <div class="row"><button class="btn" type="submit">保存作业</button><button class="btn ghost" type="button" id="hwClear">取消作业</button><span class="msg" id="hwMsg"></span></div>
+          </form>
         </div>
       </div>
 
@@ -214,7 +233,7 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
         <div class="card">
           <div class="hwbar">
             <div class="daynav"><button class="btn ghost small" id="dPrev" aria-label="前一天">‹</button><input type="date" id="dPick" aria-label="日期"><button class="btn ghost small" id="dNext" aria-label="后一天">›</button><button class="btn ghost small" id="dToday">今天</button></div>
-            <label class="goal" for="goalMin">作业要求：每天至少<input id="goalMin" type="number" min="1" max="180" inputmode="numeric">分钟</label>
+            <span class="hint" id="hwDesc"></span>
           </div>
           <div class="hwsum" id="hwSum"></div>
           <div class="tablewrap"><table id="hwTbl"></table></div>
@@ -330,13 +349,34 @@ async function loadClasses(keep){const {data,error}=await SB.rpc("leader_groups"
 function drawGroups(){$("#gList").querySelectorAll(".gbtn").forEach(el=>el.setAttribute("aria-pressed",VIEW!=="users"&&+el.dataset.id===CID))}
 function drawCode(){const c=CLASSES.find(x=>x.id===CID)||{};$("#gName").textContent=c.name?`${c.name} · ${c.members} 人`:"";drawGroups();$("#codeBox").innerHTML=`邀请码 <b class="pw">${esc(c.invite_code||"")}</b> · 账号前缀 <b class="pw">${esc(c.prefix||"")}</b>${ME&&ME.is_admin&&c.leader_name?` · 带领者 ${esc(c.leader_name)}`:""}`}
 let HW={};
-function drawHwForm(){const h=HW[CID]||{};$("#hwPack").value=h.pack||"";$("#hwDaily").value=h.daily||"";$("#hwMsg").textContent=""}
-function loadHw(){HW={};CLASSES.forEach(r=>HW[r.id]={pack:r.hw_pack||"",daily:r.hw_daily||0});drawHwForm()}
-$("#hwForm").onsubmit=async e=>{e.preventDefault();const v=$("#hwPack").value.trim(),d=Math.min(50,Math.max(0,Math.round(+$("#hwDaily").value||0)));
-  if(d>0&&!v){$("#hwMsg").textContent="先填作业经文包";return}
-  const {error}=await SB.rpc("leader_set_homework",{p_group:CID,p_pack:v,p_daily:d});
-  if(error){$("#hwMsg").textContent=errText(error);return}
-  HW[CID]={pack:v,daily:d};$("#hwDaily").value=d||"";$("#hwMsg").textContent=!v?"已取消作业":d?`已保存：每天 ${d} 关`:"已保存（不限每天关数）";if(VIEW==="hw")loadDay()};
+const MODE_TXT={both:"闯关或测验",map:"闯关",test:"测验"};
+function hwDesc(h){if(!h)return "";const p=[];if(h.mins)p.push(`${h.mins_pack?h.mins_pack+" ":""}${MODE_TXT[h.mins_mode]}练 ${h.mins} 分钟`);
+  if(h.lv_count)p.push(`${h.lv_pack}过 ${h.lv_count} 个新关卡`);
+  return p.join("，")+"（"+(h.sched==="daily"?"每天":h.sched==="today"?`只限 ${h.start_day}`:`截止到 ${h.end_day}`)+"）"}
+function drawHwForm(){const h=HW[CID]||null;$("#hwMsg").textContent="";
+  $("#hwNow").textContent=h?`现在的作业：${hwDesc(h)}`:"现在没有作业。";$("#hwClear").hidden=!h;
+  $("#hwUseMin").checked=!!(h&&h.mins);$("#hwMin").value=h&&h.mins||"";$("#hwMinPack").value=h&&h.mins_pack||"";$("#hwMinMode").value=h&&h.mins_mode||"both";
+  $("#hwUseLv").checked=!!(h&&h.lv_count);$("#hwLvPack").value=h&&h.lv_pack||"";$("#hwLv").value=h&&h.lv_count||"";
+  const sc=h?h.sched:"daily";document.querySelectorAll('input[name="hwSched"]').forEach(r=>r.checked=r.value===sc);$("#hwEnd").value=h&&h.sched==="until"?h.end_day:"";
+  $("#hwEnd").min=ymd(new Date())}
+function loadHw(){HW={};CLASSES.forEach(r=>HW[r.id]=r.hw||null);drawHwForm()}
+["#hwMin","#hwMinPack","#hwMinMode"].forEach(x=>$(x).addEventListener("input",()=>$("#hwUseMin").checked=true));
+["#hwLvPack","#hwLv"].forEach(x=>$(x).addEventListener("input",()=>$("#hwUseLv").checked=true));
+$("#hwEnd").addEventListener("input",()=>document.querySelector('input[name="hwSched"][value="until"]').checked=true);
+$("#hwForm").onsubmit=async e=>{e.preventDefault();const m=$("#hwMsg");m.className="msg err";
+  const useMin=$("#hwUseMin").checked,useLv=$("#hwUseLv").checked,mins=Math.round(+$("#hwMin").value||0),lv=Math.round(+$("#hwLv").value||0),
+    lvPack=$("#hwLvPack").value.trim(),sched=(document.querySelector('input[name="hwSched"]:checked')||{}).value||"daily",end=$("#hwEnd").value;
+  if(!useMin&&!useLv){m.textContent="至少勾选一项要求：练习时长或过关。";return}
+  if(useMin&&!(mins>=1&&mins<=600)){m.textContent="练习时长填 1–600 分钟。";return}
+  if(useLv&&(!lvPack||!(lv>=1&&lv<=200))){m.textContent="过关要选经文包，并填 1–200 个关卡。";return}
+  if(sched==="until"&&!end){m.textContent="请选截止日期。";return}
+  const {data,error}=await SB.rpc("leader_set_homework",{p_group:CID,p_mins:useMin?mins:null,p_mins_pack:useMin?$("#hwMinPack").value.trim()||null:null,p_mins_mode:$("#hwMinMode").value,
+    p_lv_pack:useLv?lvPack:null,p_lv_count:useLv?lv:null,p_sched:sched,p_end_day:sched==="until"?end:null});
+  if(error){m.textContent=errText(error);return}
+  HW[CID]=data;const c=CLASSES.find(x=>x.id===CID);if(c)c.hw=data;drawHwForm();m.className="msg ok";m.textContent="作业已保存，组员下次打开就会看到。"};
+$("#hwClear").onclick=async()=>{if(!confirm("取消这个小组的作业？组员那边会马上解锁。"))return;
+  const {error}=await SB.rpc("leader_clear_homework",{p_group:CID});if(error){$("#hwMsg").className="msg err";$("#hwMsg").textContent=errText(error);return}
+  HW[CID]=null;const c=CLASSES.find(x=>x.id===CID);if(c)c.hw=null;drawHwForm();$("#hwMsg").className="msg ok";$("#hwMsg").textContent="已取消作业。"};
 $("#classSel").onchange=()=>{CID=+$("#classSel").value;localStorage.setItem("xb-leader-group",CID);drawHwForm();drawCode();$("#detail").hidden=true;$("#addMsg").textContent="";showView()};
 $("#regenCode").onclick=async()=>{if(!CID||!confirm("换一个新的邀请码？旧邀请码会立刻失效。"))return;
   const {data,error}=await SB.rpc("leader_regen_code",{p_group:CID});if(error){$("#appMsg").textContent=errText(error);return}
@@ -399,38 +439,42 @@ const WK="日一二三四五六";
 function dayLabel(k){const d=new Date(k+"T12:00:00"),t=ymd(new Date()),y=ymd(new Date(Date.now()-864e5));return (k===t?"今天":k===y?"昨天":(d.getMonth()+1)+"月"+d.getDate()+"日")+" · 周"+WK[d.getDay()]}
 function shiftDay(k,n){const d=new Date(k+"T12:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let DAY=ymd(new Date()),DAYROWS=[];
-let GOAL=(()=>{try{return +localStorage.getItem("xb-leader-goal")||15}catch(e){return 15}})();
-$("#goalMin").value=GOAL;
-$("#goalMin").onchange=()=>{GOAL=Math.min(180,Math.max(1,Math.round(+$("#goalMin").value||15)));$("#goalMin").value=GOAL;try{localStorage.setItem("xb-leader-goal",GOAL)}catch(e){}drawDay()};
 $("#dPick").onchange=()=>{if($("#dPick").value){DAY=$("#dPick").value;loadDay()}};
 $("#dPrev").onclick=()=>{DAY=shiftDay(DAY,-1);loadDay()};$("#dNext").onclick=()=>{DAY=shiftDay(DAY,1);loadDay()};$("#dToday").onclick=()=>{DAY=ymd(new Date());loadDay()};
 async function loadDay(){const today=ymd(new Date());if(DAY>today)DAY=today;$("#dPick").value=DAY;$("#dPick").max=today;$("#dNext").disabled=DAY>=today;
   const want=DAY,cid=CID;const [{data,error},hw]=await Promise.all([SB.rpc("leader_day",{p_group:CID,p_day:DAY}),SB.rpc("leader_hw_day",{p_group:CID,p_day:DAY})]);if(want!==DAY||cid!==CID)return;
   if(error){$("#appMsg").textContent=errText(error);return}const H=new Map((hw.data||[]).map(x=>[x.id,x]));DAYROWS=(data||[]).map(r=>({...r,hw:H.get(r.id)||{}}));drawDay()}
-function lvCell(r){const h=r.hw||{},daily=(HW[CID]||{}).daily||0;if(h.target==null&&!daily)return '<span class="hint">—</span>';
-  const n=h.new||0,t=h.target!=null?h.target:daily;return `<span class="pill ${t&&n>=t?"on":n?"mid":"none"}">${n} / ${t}</span>`}
+function lvCell(r){const h=r.hw||{},w=HW[CID];if(!w||h.done==null)return '<span class="hint">—</span>';const p=[];
+  if(w.mins){const m=Math.floor((h.mins_sec||0)/60);p.push(`<span class="pill ${m>=w.mins?"on":m?"mid":"none"}" title="闯关 ${Math.floor((h.map_sec||0)/60)} 分钟 · 测验 ${Math.floor((h.test_sec||0)/60)} 分钟">${m} / ${w.mins} 分钟</span>`)}
+  if(w.lv_count){const n=h.levels||0;p.push(`<span class="pill ${n>=w.lv_count?"on":n?"mid":"none"}">${n} / ${w.lv_count} 关</span>`)}
+  return p.join(" ")}
 function rvCell(r){const h=r.hw||{};const p=h.pending?`<span class="pill mid" title="还没补完的待温习关卡">待温习 ${h.pending}</span>`:"";
   if(h.asked==null)return (p||'<span class="hint">—</span>');return `<span class="tsc" title="摸底题数 ${h.asked}，答错 ${h.wrong}">对 ${h.asked-h.wrong}/${h.asked}</span> ${p}`}
-function hwState(r){const m=r.sec/60;if(!r.sec&&!r.plays.length&&!r.tests.length)return 0;return m>=GOAL?2:1}
+const HASHW=()=>!!(r=>r&&r.done!=null)((DAYROWS[0]||{}).hw);
+function hwState(r){const act=r.sec||r.plays.length||r.tests.length;if(r.hw&&r.hw.done!=null)return r.hw.done?2:act?1:0;return act?2:0}
 function vlabel(k){const ab=bookOf(k),rest=k.slice(ab.length+1);return ab+(/^[\u4e00-\u9fff]/.test(ab)?"":" ")+rest.replace(/#(\d+)/,(m,n)=>"·"+(+n+1))}
 function verseChips(plays){if(!plays.length)return '<span class="hint">—</span>';
   const g=new Map();plays.forEach(p=>{const key=p.k+"|"+p.m;const o=g.get(key)||{k:p.k,m:p.m,n:0,best:0,times:[]};o.n++;o.best=Math.max(o.best,p.s);o.times.push(hm(p.t)+" "+"★".repeat(p.s));g.set(key,o)});
   return '<div class="vchips">'+[...g.values()].map(o=>`<span class="vchip s${o.best}${o.m==="a"?" adv":""}" title="${esc(/^[\u4e00-\u9fff]/.test(o.k)?(BOOKS[bookOf(o.k)]||"")+" "+o.k.slice(bookOf(o.k).length+1):o.k+"（ESV 英文）")}${o.m==="a"?"（高阶默写）":""}&#10;${esc(o.times.join("\n"))}">${esc(vlabel(o.k))}${o.n>1?`<b>×${o.n}</b>`:""}</span>`).join("")+'</div>'}
 function testCell(tests){return tests.length?tests.map(t=>`<span class="tsc" title="${hm(t.t)}${t.c!=null?"　对 "+t.c+" 错 "+t.w:""}">${t.s}</span>`).join('<span class="hint"> · </span>'):'<span class="hint">—</span>'}
-function timeBar(sec){const m=sec/60,max=Math.max(GOAL*2,60);return `<div class="bar${m>=GOAL?" green":""}"><i class="tbar"><em style="width:${Math.min(100,m/max*100)}%"></em><span class="goalmark" style="left:${GOAL/max*100}%"></span></i>${sec?dur(sec):"0"}</div>`}
+function timeBar(sec){const m=sec/60,w=HW[CID],goal=w&&w.mins||0,max=Math.max(goal*2,60);return `<div class="bar${goal&&m>=goal?" green":""}"><i class="tbar"><em style="width:${Math.min(100,m/max*100)}%"></em>${goal?`<span class="goalmark" style="left:${goal/max*100}%"></span>`:""}</i>${sec?dur(sec):"0"}</div>`}
 const PILL=[['none','没练'],['mid',''],['on','完成']];
-function statePill(r){const st=hwState(r);if(st===1){const left=Math.max(1,Math.ceil(GOAL-r.sec/60));return `<span class="pill mid">差 ${left} 分钟</span>`}return `<span class="pill ${PILL[st][0]}">${st===2?"✓ 完成":"没练"}</span>`}
+function statePill(r){const st=hwState(r);if(!HASHW())return `<span class="pill ${st?"on":"none"}">${st?"来练了":"没来"}</span>`;
+  return `<span class="pill ${PILL[st][0]}">${st===2?"✓ 完成":st===1?"还没完成":"没练"}</span>`}
 function drawDay(){const t=$("#hwTbl"),sum=$("#hwSum");
+  {const h=HW[CID];$("#hwDesc").textContent=h?"作业："+hwDesc(h):"这个小组现在没有作业。"}
   if(!DAYROWS.length){sum.innerHTML="";t.innerHTML=`<tbody><tr><td class="empty">这个小组还没有组员。</td></tr></tbody>`;return}
   const by=[[],[],[]];DAYROWS.forEach(r=>by[hwState(r)].push(r));
   const nm=a=>a.map(r=>esc(r.name)).join("、");
-  sum.innerHTML=`<b style="font-family:var(--f-head);font-size:18px;margin-right:4px">${dayLabel(DAY)}</b>
-    <span class="pill on">完成 ${by[2].length} 人</span><span class="pill mid">练了但不够 ${by[1].length} 人</span><span class="pill none">没练 ${by[0].length} 人</span>
+  const hw=HASHW(),h=HW[CID];
+  sum.innerHTML=`<b style="font-family:var(--f-head);font-size:18px;margin-right:4px">${dayLabel(DAY)}</b>`+(hw?
+    `<span class="pill on">完成 ${by[2].length} 人</span><span class="pill mid">还没完成 ${by[1].length} 人</span><span class="pill none">没练 ${by[0].length} 人</span>
     ${by[0].length+by[1].length?`<button class="btn ghost small" id="copyMiss">复制未完成名单</button>`:""}`+
-    (by[1].length?`<div class="names" style="flex-basis:100%">不够：${nm(by[1])}</div>`:"")+(by[0].length?`<div class="names" style="flex-basis:100%">没练：${nm(by[0])}</div>`:"");
-  const cm=$("#copyMiss");if(cm)cm.onclick=()=>{const txt=`${clsName()} ${dayLabel(DAY).split(" · ")[0]}经文闯关作业（每天至少 ${GOAL} 分钟）\n`+(by[1].length?"还差一点："+by[1].map(r=>r.name+"（练了 "+Math.round(r.sec/60)+" 分钟）").join("、")+"\n":"")+(by[0].length?"还没练："+by[0].map(r=>r.name).join("、"):"");
+    (by[1].length?`<div class="names" style="flex-basis:100%">还没完成：${nm(by[1])}</div>`:"")+(by[0].length?`<div class="names" style="flex-basis:100%">没练：${nm(by[0])}</div>`:"")
+    :`<span class="pill on">来练了 ${by[2].length} 人</span><span class="pill none">没来 ${by[0].length} 人</span>`);
+  const cm=$("#copyMiss");if(cm)cm.onclick=()=>{const txt=`${clsName()} ${dayLabel(DAY).split(" · ")[0]}作业（${hwDesc(h)}）\n`+(by[1].length?"还没完成："+by[1].map(r=>r.name).join("、")+"\n":"")+(by[0].length?"还没练："+by[0].map(r=>r.name).join("、"):"");
     navigator.clipboard.writeText(txt.trim()).then(()=>{cm.textContent="已复制";setTimeout(()=>cm.textContent="复制未完成名单",1500)},()=>prompt("复制下面的文字",txt))};
-  t.innerHTML=`<thead><tr><th>组员</th><th>作业</th><th title="今天在作业经文包里新过的关卡 / 当天要求">新关卡</th><th title="当天的温习摸底成绩；待温习＝还没补完的错题关卡">摸底</th><th>练习时长</th><th>练习时间段</th><th>过关</th><th>练了哪些经文</th><th>测验得分</th></tr></thead><tbody>`+
+  t.innerHTML=`<thead><tr><th>组员</th><th>作业</th><th title="作业要求的完成情况：练习时长（闯关/测验）、新过的关卡">作业进度</th><th title="当天的温习摸底成绩；待温习＝还没补完的错题关卡">摸底</th><th>练习时长</th><th>练习时间段</th><th>过关</th><th>练了哪些经文</th><th>测验得分</th></tr></thead><tbody>`+
     DAYROWS.map(r=>`<tr data-id="${r.id}">
       <td class="who"><b>${esc(r.name)}</b><small>${esc(r.username)}</small></td>
       <td>${statePill(r)}</td>

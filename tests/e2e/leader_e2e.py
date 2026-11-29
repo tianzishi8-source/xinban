@@ -14,7 +14,7 @@ def check(c, msg):
 
 def fixtures(admin, leader=True, bad_login=False):
     me = {"id": 9, "username": "zzlead", "name": "带领者甲", "is_leader": leader, "is_admin": admin, "pw_is_initial": False, "show_on_board": True, "email": None}
-    G = [{"id": 1, "name": "G7", "prefix": "km", "invite_code": "ABCDEF", "hw_pack": None, "hw_daily": 0, "members": 2, "leader_id": 9, "leader_name": "带领者甲", "created_at": "2026-11-01"}]
+    G = [{"id": 1, "name": "G7", "prefix": "km", "invite_code": "ABCDEF", "hw": None, "members": 2, "leader_id": 9, "leader_name": "带领者甲", "created_at": "2026-11-01"}]
     acc = [{"id": 11, "name": "甲", "username": "km01", "password": "123456", "last_seen": None, "is_leader": False},
            {"id": 12, "name": "乙", "username": "km02", "password": "", "last_seen": None, "is_leader": False}]
     ov = [{"id": 11, "name": "甲", "username": "km01", "today_sec": 60, "week_sec": 60, "total_sec": 60, "passed": 1, "stars": 3, "adv": 0, "tests": 1, "best_score": 100, "last_score": 100, "last_seen": None}]
@@ -22,7 +22,8 @@ def fixtures(admin, leader=True, bad_login=False):
         "user_login": {"error": "BAD_LOGIN"} if bad_login else {"token": "T", "me": me},
         "leader_me": me if (leader or admin) else {"__error": "NOT_LEADER"},
         "leader_groups": G, "leader_accounts": acc, "leader_overview": ov, "leader_day": [], "leader_hw_day": [], "leader_writings": [],
-        "leader_regen_code": "GHJKLM", "leader_reset_password": "654321", "leader_set_homework": None, "leader_rename_user": None, "leader_remove_member": None,
+        "leader_regen_code": "GHJKLM", "leader_clear_homework": None,
+        "leader_set_homework": {"group_id": 1, "mins": 20, "mins_pack": None, "mins_mode": "test", "lv_pack": None, "lv_count": None, "sched": "until", "start_day": "2026-11-29", "end_day": "2026-12-06"}, "leader_reset_password": "654321", "leader_rename_user": None, "leader_remove_member": None,
         "leader_add_users": [{"name": "km03", "username": "km03", "password": "111111"}, {"name": "km04", "username": "km04", "password": "222222"}, {"name": "km05", "username": "km05", "password": "333333"}],
         "leader_user_summary": {"id": 11, "name": "甲", "username": "km01", "last_seen": None, "today_sec": 0, "week_sec": 60, "total_sec": 60, "passed": 1, "stars": 3, "adv": 0, "tests": 1, "best_score": 100, "last_score": 100},
         "leader_user_detail": {"today": "2026-11-28", "usage": [], "tests": [], "progress": []}, "leader_user_days": [],
@@ -63,8 +64,20 @@ async def main():
         check("ABCDEF" in await pg.inner_text("#codeBox"), "显示小组邀请码")
         check(await pg.locator("#gList .gbtn").all_inner_texts() == ["G7\n2 人"], f"左栏列出我带领的小组 {await pg.locator('#gList .gbtn').all_inner_texts()}")
         check((await pg.inner_text("#gName")) == "G7 · 2 人", "右侧标题显示小组名和人数")
+        check(await pg.locator("#goalMin").count() == 0 and "没有作业" in await pg.inner_text("#hwDesc"), "作业检查不再有“每天至少 15 分钟”，没作业时写明")
         await pg.click("#vSet"); await pg.wait_for_timeout(300)
-        check(await pg.locator("#setView #hwPack").is_visible() and await pg.locator("#hwView").is_hidden(), "作业设置有自己的页签")
+        check(await pg.locator("#setView #hwForm").is_visible() and await pg.locator("#hwView").is_hidden(), "作业设置有自己的页签")
+        check("现在没有作业" in await pg.inner_text("#hwNow") and await pg.locator("#hwClear").is_hidden(), "默认没有作业")
+        await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(200)
+        check("至少勾选一项" in await pg.inner_text("#hwMsg"), "什么要求都没选时提示")
+        await pg.fill("#hwMin", "20"); await pg.select_option("#hwMinMode", "test"); await pg.fill("#hwEnd", "2026-12-06")
+        await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(500)
+        sh = [c for c in calls if c[0] == "leader_set_homework"]
+        check(bool(sh) and sh[-1][1] == {"p_token": "T", "p_group": 1, "p_mins": 20, "p_mins_pack": None, "p_mins_mode": "test", "p_lv_pack": None, "p_lv_count": None, "p_sched": "until", "p_end_day": "2026-12-06"},
+              f"布置作业：只算测验 20 分钟，不限经文包，截止 12/6 {sh[-1][1] if sh else None}")
+        check("截止到 2026-12-06" in await pg.inner_text("#hwNow") and await pg.locator("#hwClear").is_visible(), "保存后显示现在的作业")
+        await pg.click("#hwClear"); await pg.wait_for_timeout(400)
+        check(any(c[0] == "leader_clear_homework" and c[1] == {"p_token": "T", "p_group": 1} for c in calls) and "现在没有作业" in await pg.inner_text("#hwNow"), "可以取消作业")
         await pg.click("#vHw"); await pg.wait_for_timeout(300)
         await pg.click("#regenCode"); await pg.wait_for_timeout(500)
         check("GHJKLM" in await pg.inner_text("#codeBox"), "重新生成后显示新邀请码")
