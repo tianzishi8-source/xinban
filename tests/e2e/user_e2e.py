@@ -20,6 +20,9 @@ async def main():
         pg = await ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(1200)
+        await pg.evaluate("$('#accBox').hidden=true")
+        check(await pg.locator("#goVocab").is_visible() and "预览" not in await pg.inner_text("#goVocab"), "神学词汇对所有人开放（游客也看得到）")
+        await pg.evaluate("$('#accBox').hidden=false")
         # 注册页：登录名、显示名各有虚线框提示，有选填邮箱
         await pg.click("#accTabUp"); await pg.wait_for_timeout(200)
         check(await pg.locator("#accForm .tip:visible").count() >= 2, "注册页有登录名、显示名的虚线框提示")
