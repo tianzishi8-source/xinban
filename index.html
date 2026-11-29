@@ -878,7 +878,7 @@ body.dshake main{animation:dshake .28s}
     </div>
     <div class="row">
       <label class="nameBox" for="nick">游客<input id="nick" maxlength="12" placeholder="起个名字"></label>
-      <button class="chip acc" id="accBtn" type="button">登录</button><button class="chip" id="soundBtn" aria-label="声音">🔊</button><button class="chip inst" id="instBtn" type="button" hidden>📲 添加到桌面</button>
+      <button class="chip acc" id="accBtn" type="button">登录</button><a class="chip" id="goLead" href="leader.html" hidden>带领者后台</a><button class="chip" id="soundBtn" aria-label="声音">🔊</button><button class="chip inst" id="instBtn" type="button" hidden>📲 添加到桌面</button>
       <button class="chip" id="homeBtn" hidden>回到首页</button>
     </div>
   </div>
@@ -985,7 +985,13 @@ body.dshake main{animation:dshake .28s}
       <label class="mecheck"><input type="checkbox" id="meShow"> 在总榜上显示我</label>
       <p class="tip">关掉以后，别人在总榜上看不到你；你自己仍能看到名次。小组榜和带领者那里不受影响。</p>
       <div class="row center"><button class="btn" id="meSave" type="button">保存</button></div>
-      <h3 class="meh">我的小组</h3>
+      <div id="meLedBox" hidden>
+        <h3 class="meh">我带领的小组</h3>
+        <div id="meLed"></div>
+        <div class="row center" style="margin-top:10px"><a class="btn" href="leader.html">打开带领者后台</a></div>
+        <p class="tip">在带领者后台能看每个组员的作答记录、学习情况和造句，管理组员账号、布置作业。</p>
+      </div>
+      <h3 class="meh">我加入的小组</h3>
       <div id="meGroups"></div>
       <div class="row mejoin"><input id="meCode" maxlength="6" placeholder="输入 6 位邀请码" autocapitalize="characters" autocomplete="off"><button class="btn" id="meJoin" type="button">加入小组</button></div>
       <h3 class="meh">修改密码</h3>
@@ -1895,7 +1901,7 @@ async function rpc(fn,args,keep){const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn
   const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}
   if(!r.ok){const e=new Error((d&&d.message)||("HTTP "+r.status));e.code=(d&&d.message)||"";throw e}return d}
 function accSave(){store.set("xb-tok",ACC.tok);store.set("xb-name",ACC.name);store.set("xb-user",ACC.user);store.set("xb-me",ACC.me);store.set("xb-groups",ACC.groups);store.set("xb-guest",ACC.guest)}
-function drawAcc(){const b=$("#accBtn");b.textContent=ACC.tok?ACC.name:"登录";b.classList.toggle("on",!!ACC.tok);
+function drawAcc(){const b=$("#accBtn");b.textContent=ACC.tok?ACC.name:"登录";$("#goLead").hidden=!(ACC.tok&&ACC.me&&(ACC.me.is_leader||ACC.me.is_admin));b.classList.toggle("on",!!ACC.tok);
   const nb=document.querySelector(".nameBox");if(nb)nb.hidden=!!ACC.tok;if(typeof vGate==="function")vGate()}
 function showLogin(msg){$("#accBox").hidden=false;if(typeof setAccMode==="function")setAccMode("in");$("#accMsg").textContent=msg||"";setTimeout(()=>{try{$("#accUser").focus({preventScroll:true})}catch(e){}},60)}
 function resetLocal(){TD=freshToday();tdSave();MEM={};ADV={};TBEST=0;LOCALB=[];Q={p:{},t:[],l:[],sec:0};store.set("xb4-mem",MEM);store.set("xb-adv",ADV);store.set("xb4-tbest",0);store.set("xb4-local",[]);saveQ()}
@@ -1911,7 +1917,7 @@ function cloudProgress(keys){if(!ACC.tok)return;keys.filter(k=>k&&(MEM[k]||ADV[k
 function cloudPlay(x){if(!ACC.tok)return;Q.l.push(x);if(Q.l.length>400)Q.l.splice(0,Q.l.length-400);saveQ();flushQ()}
 function cloudTest(x){if(!ACC.tok)return;Q.t.push(x);saveQ();flushQ()}
 async function accSync(){if(!ACC.tok)return;
-  try{const d=await rpc("user_sync",{p_token:ACC.tok});ACC.me=d.me||ACC.me;ACC.name=(d.me&&d.me.name)||ACC.name;ACC.groups=d.groups||[];accSave();
+  try{const d=await rpc("user_sync",{p_token:ACC.tok});ACC.me=d.me||ACC.me;ACC.name=(d.me&&d.me.name)||ACC.name;if(d.me&&d.me.username)ACC.user=d.me.username;ACC.groups=d.groups||[];accSave();
     const sp=d.progress||{};for(const k in sp){MEM[k]=Math.max(MEM[k]||0,sp[k][0]||0);if(sp[k][1])ADV[k]=Math.max(ADV[k]||0,sp[k][1])}
     for(const k in MEM){if(MEM[k]>((sp[k]||[0])[0]||0)||(ADV[k]||0)>((sp[k]||[0,0])[1]||0))Q.p[k]=[MEM[k]||0,ADV[k]||0]}
     for(const k in ADV){if(!MEM[k]&&ADV[k]>((sp[k]||[0,0])[1]||0))Q.p[k]=[0,ADV[k]]}
@@ -1964,7 +1970,10 @@ function drawMe(){const me=ACC.me||{};$("#meUser").value=me.username||ACC.user||
 function meErr(e){if(e.code==="SESSION_EXPIRED"){sessionGone();return}
   meMsg({BAD_NAME:"显示名要 1–20 个字。",BAD_EMAIL:"邮箱格式不对。",EMAIL_TAKEN:"这个邮箱已经被别的账号用了。",BAD_CODE:"邀请码不对，请找带领者核对一下。",
     OWN_GROUP:"这是你自己带的小组。",BAD_LOGIN:"现在的密码不对。",BAD_PASSWORD:"新密码要 6–40 位。"}[e.code]||"连不上网络，请稍后再试。",true)}
-async function openMe(){if(!ACC.tok){showLogin();return}show("me");meMsg("");drawMe();await accSync();if(!$("#me").hidden)drawMe()}
+async function drawLed(){const me=ACC.me||{},box=$("#meLedBox");box.hidden=!(me.is_leader||me.is_admin);if(box.hidden)return;
+  try{const G=await rpc("leader_groups",{p_token:ACC.tok});$("#meLed").innerHTML=G.length?G.map(g=>`<div class="megrp"><b></b><span class="hint">${g.members} 人 · 邀请码 <b class="pw">${esc(g.invite_code||"")}</b></span></div>`).join("")
+    :`<p class="hint">还没有带领小组。在带领者后台可以新建小组。</p>`;$("#meLed").querySelectorAll(".megrp > b").forEach((el,i)=>el.textContent=G[i].name)}catch(e){$("#meLed").innerHTML=`<p class="hint">暂时读不到，请稍后再试。</p>`}}
+async function openMe(){if(!ACC.tok){showLogin();return}show("me");meMsg("");drawMe();drawLed();await accSync();if(!$("#me").hidden){drawMe();drawLed()}}
 $("#meBack").onclick=()=>{show("home");renderHome()};
 $("#meLogout").onclick=()=>accLogout();
 $("#meSave").onclick=async()=>{const n=$("#meName").value.trim();if(!n||n.length>20){meMsg("显示名要 1–20 个字。",true);return}

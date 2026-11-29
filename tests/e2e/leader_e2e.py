@@ -4,7 +4,8 @@ import asyncio, json, os, re, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 URL = "file://" + os.path.join(ROOT, "leader.html")
-SQL = open(os.path.join(ROOT, "supabase/migrations_2026-11-28_users_groups.sql"), encoding="utf-8").read()
+import glob
+SQL = "".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(ROOT, "supabase/migrations_2026-11-2[89]*.sql"))))
 SIGS = {m[1]: set(re.findall(r"(p_\w+)", m[2])) for m in re.finditer(r"function public\.(\w+)\((.*?)\)\s*(?:returns|\n)", SQL, re.S)}
 fails = []
 def check(c, msg):
@@ -23,6 +24,7 @@ def fixtures(admin, leader=True, bad_login=False):
         "leader_groups": G, "leader_accounts": acc, "leader_overview": ov, "leader_day": [], "leader_hw_day": [], "leader_writings": [],
         "leader_regen_code": "GHJKLM", "leader_reset_password": "654321", "leader_set_homework": None, "leader_rename_user": None, "leader_remove_member": None,
         "leader_add_users": [{"name": "km03", "username": "km03", "password": "111111"}, {"name": "km04", "username": "km04", "password": "222222"}, {"name": "km05", "username": "km05", "password": "333333"}],
+        "leader_user_summary": {"id": 11, "name": "甲", "username": "km01", "last_seen": None, "today_sec": 0, "week_sec": 60, "total_sec": 60, "passed": 1, "stars": 3, "adv": 0, "tests": 1, "best_score": 100, "last_score": 100},
         "leader_user_detail": {"today": "2026-11-28", "usage": [], "tests": [], "progress": []}, "leader_user_days": [],
         "admin_users": [{"id": 9, "username": "zzlead", "name": "带领者甲", "email": None, "is_leader": True, "is_admin": True, "show_on_board": True, "last_seen": None, "groups": None, "stars": 0},
                         {"id": 11, "username": "km01", "name": "甲", "email": None, "is_leader": False, "is_admin": False, "show_on_board": True, "last_seen": None, "groups": "G7", "stars": 3}],
@@ -59,6 +61,11 @@ async def main():
         b, pg, calls, errs = await run(p, admin=False)
         check(await pg.locator("#app").is_visible(), "带领者能进入后台")
         check("ABCDEF" in await pg.inner_text("#codeBox"), "显示小组邀请码")
+        check(await pg.locator("#gList .gbtn").all_inner_texts() == ["G7\n2 人"], f"左栏列出我带领的小组 {await pg.locator('#gList .gbtn').all_inner_texts()}")
+        check((await pg.inner_text("#gName")) == "G7 · 2 人", "右侧标题显示小组名和人数")
+        await pg.click("#vSet"); await pg.wait_for_timeout(300)
+        check(await pg.locator("#setView #hwPack").is_visible() and await pg.locator("#hwView").is_hidden(), "作业设置有自己的页签")
+        await pg.click("#vHw"); await pg.wait_for_timeout(300)
         await pg.click("#regenCode"); await pg.wait_for_timeout(500)
         check("GHJKLM" in await pg.inner_text("#codeBox"), "重新生成后显示新邀请码")
         check(await pg.locator("#vUsers").is_hidden(), "带领者看不到“全部用户”")
@@ -82,6 +89,9 @@ async def main():
         check("km01" in await pg.inner_text("#usersTbl"), "“全部用户”列出用户")
         await pg.fill("#uq", "km"); await pg.press("#uq", "Enter"); await pg.wait_for_timeout(500)
         check(any(c[0] == "admin_users" and c[1].get("p_q") == "km" for c in calls), "可以搜索用户")
+        check(await pg.locator("#gHead").is_hidden(), "“全部用户”页不显示小组标题")
+        await pg.click('#usersTbl tr[data-id="9"] td:first-child'); await pg.wait_for_timeout(800)
+        check(any(c[0] == "leader_user_summary" and c[1].get("p_user") == 9 for c in calls) and await pg.locator("#detail").is_visible(), "“全部用户”里点一行打开这个人的详细记录")
         await pg.click('#usersTbl tr[data-id="11"] [data-op="lead"]'); await pg.wait_for_timeout(500)
         check(any(c[0] == "admin_set_leader" and c[1] == {"p_token": "T", "p_user": 11, "p_on": True} for c in calls), "可以指定带领者")
         check(errs == [], f"主账号页面没有报错 {errs[:2]}")
@@ -101,5 +111,5 @@ async def main():
         bad = [(f, sorted(set(a) - SIGS.get(f, set()))) for f, a in all_calls if f not in SIGS or set(a) - SIGS[f]]
         check(not bad, f"所有调用的函数名和参数名都存在于数据库 {bad[:4]}")
 
-asyncio.run(main())
-print("\n%d 项失败" % len(fails)); sys.exit(1 if fails else 0)
+if __name__ == "__main__": asyncio.run(main())
+if __name__ == "__main__": print("\n%d 项失败" % len(fails)); sys.exit(1 if fails else 0)

@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { db, rpc, one, withKey } from "./harness.mjs";
-const MIG = "migrations_2026-11-28_users_groups.sql";
+const MIG = "migrations_2026-11-28_users_groups.sql", MIGC = "migrations_2026-11-29_leader_summary.sql";
 const login = async (pg, u, p = "123456") => { const r = await rpc(pg, "user_login", { p_username: u, p_password: p }); if (r.error) throw new Error(r.error); return r.token; };
 const reg = async (pg, u) => (await rpc(pg, "user_register", { p_username: u, p_name: u, p_password: "abcdef" })).token;
 const idOf = async (pg, u) => Number((await one(pg, "select id from public.users where username=$1", [u])).id);
 
 // 两个带领者 A、B 各带一个小组；U 是普通用户；M 在 B 的小组里
 async function world() {
-  const pg = await db({ migrate: [MIG, "migrations_2026-11-28b_security_fix.sql"] });
+  const pg = await db({ migrate: [MIG, "migrations_2026-11-28b_security_fix.sql", MIGC] });
   const adm = await login(pg, "teacher");
   const A = await reg(pg, "zzleada"), B = await reg(pg, "zzleadb"), U = await reg(pg, "zzuser"), M = await reg(pg, "zzmember");
   await rpc(pg, "admin_set_leader", { p_token: adm, p_user: await idOf(pg, "zzleada"), p_on: true });
@@ -119,4 +119,13 @@ test("带领者钥匙：请求头 x-leader-key 也能认出主账号", async () 
   assert.ok((await rpc(pg, "leader_groups", { p_token: null })).length >= 2);
   await withKey(pg, null);
   await assert.rejects(rpc(pg, "leader_groups", { p_token: null }), /SESSION_EXPIRED|NOT_LEADER/);
+});
+
+test("单人学习概况：主账号能看任何人，带领者只能看自己组员", async () => {
+  const { pg, adm, A } = await world();
+  const k1 = await idOf(pg, "km01"), m = await idOf(pg, "zzmember");
+  const r = await rpc(pg, "leader_user_summary", { p_token: adm, p_user: k1 });
+  assert.equal(r.username, "km01"); assert.ok(r.stars > 0); assert.equal(r.tests, 1);
+  assert.ok("week_sec" in r && "total_sec" in r && "passed" in r && "best_score" in r && "last_seen" in r);
+  await assert.rejects(rpc(pg, "leader_user_summary", { p_token: A, p_user: m }), /FORBIDDEN/);
 });

@@ -34,6 +34,7 @@ async def main():
         await pg.click("#accBtn"); await pg.wait_for_timeout(1200)
         check(await pg.locator("#me").is_visible(), "点显示名打开“我的”")
         check(await pg.locator("#me .tip").count() >= 2, "“我的”页有虚线框提示")
+        check(await pg.locator("#meLedBox").is_hidden() and await pg.locator("#goLead").is_hidden(), "普通用户看不到“我带领的小组”和后台入口")
         check(await pg.input_value("#meUser") == U, "“我的”页登录名只读显示")
         # 改显示名 → 刷新仍在 → 改回
         await pg.fill("#meName", "临时测试二"); await pg.click("#meSave"); await pg.wait_for_timeout(1500)
@@ -66,6 +67,8 @@ async def main():
         # 主账号不受限制（页面内设标记，不用真实主账号）
         await pg.evaluate("ACC.me={...ACC.me,is_admin:true};TD.pending=['x'];")
         check(await pg.evaluate("UNITS.length>5 && unlocked(5) && pendingHere().length===0 && !hwBlock('all')"), "主账号：任意关卡可开，温习锁、作业锁不拦")
+        await pg.evaluate("drawAcc()")
+        check(await pg.locator("#goLead").is_visible(), "主账号/带领者的顶栏有“带领者后台”")
         await pg.evaluate("goMap()"); await pg.wait_for_timeout(800)
         check(await pg.locator("#adminBadge").is_visible(), "地图顶部有“主账号 · 不受限制”")
         await pg.evaluate("ACC.me={...ACC.me,is_admin:false};TD.pending=[];")

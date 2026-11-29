@@ -133,6 +133,16 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
 .wref{font-size:13px;color:var(--muted);font-family:Georgia,"Times New Roman",serif}
 .wnote{display:flex;gap:6px;margin-top:6px}.wnote input{flex:1;min-width:0;padding:7px 10px}
 .tip{border:1px dashed #d8c7a8;border-radius:10px;padding:6px 10px;margin:4px 0 10px;font-size:13px;line-height:1.5;color:#7a6a55}
+.lay{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start}
+.side{position:sticky;top:12px;padding:14px;display:flex;flex-direction:column;gap:6px}.sideh{margin:0 0 4px;font:600 15px/1.3 var(--f-head);color:#6b4a1f}
+.glist{display:flex;flex-direction:column;gap:4px}
+.gbtn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:12px;padding:9px 12px;font:500 15px/1.3 var(--f-body);color:var(--ink);cursor:pointer}
+.gbtn small{color:var(--muted);font-size:12px}.gbtn:hover{background:var(--goldSoft)}.gbtn[aria-pressed="true"]{background:var(--goldSoft);border-color:var(--gold);font-weight:700}
+.newg{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}.newg input{width:100%;box-sizing:border-box}
+.usersbtn{margin-top:8px;border-top:1px solid var(--line);border-radius:0 0 12px 12px;padding-top:12px}
+.mainc{min-width:0;display:flex;flex-direction:column;gap:14px}.mainc>*{margin-top:0}
+.ghead{display:flex;flex-direction:column;gap:10px}.ghrow{align-items:baseline;gap:12px;flex-wrap:wrap}.ghead h2{margin:0;font-size:22px}
+@media (max-width:820px){.lay{grid-template-columns:1fr}.side{position:static}.glist{flex-direction:row;overflow-x:auto}.gbtn{width:auto;flex:none}.ghead .tabs{overflow-x:auto;flex-wrap:nowrap}}
 </style>
 </head>
 <body>
@@ -158,25 +168,39 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
   <!-- 主界面 -->
   <section id="app" hidden>
     <div class="wrap">
-      <div class="card classbar noprint">
-        <label for="classSel" style="flex-direction:row;align-items:center;gap:8px">小组<select id="classSel"></select></label>
-        <form id="hwForm" class="row" style="flex-wrap:nowrap;gap:6px" title="作业经文包：组员的测验榜默认显示它；每天关数大于 0 时，组员要先过完今天的新关卡，才能玩其他经文包、对战和词汇。"><label for="hwPack" style="flex-direction:row;align-items:center;gap:6px;white-space:nowrap">作业经文包<input id="hwPack" list="hwList" placeholder="未设置" maxlength="40" style="width:130px"></label><label for="hwDaily" style="flex-direction:row;align-items:center;gap:6px;white-space:nowrap" title="每天要完成的新关卡数。完成前，组员不能玩其他经文包、对战和词汇。填 0 表示不限制。">每天<input id="hwDaily" type="number" min="0" max="50" inputmode="numeric" style="width:56px;text-align:center" placeholder="0">关</label><button class="btn small" type="submit">保存</button><span class="hint" id="hwMsg"></span></form>
-        <datalist id="hwList"><option value="创世记"><option value="出埃及记"><option value="利未记"><option value="民数记"><option value="申命记"><option value="约书亚记"><option value="士师记"><option value="撒母耳记上"><option value="撒母耳记下"><option value="列王纪上"><option value="列王纪下"><option value="诗篇"><option value="箴言"><option value="传道书"><option value="雅歌"><option value="以赛亚书"><option value="耶利米书"><option value="耶利米哀歌"><option value="以西结书"><option value="但以理书"><option value="何西阿书"><option value="约珥书"><option value="阿摩司书"><option value="约拿书"><option value="弥迦书"><option value="西番雅书"><option value="撒迦利亚书"><option value="玛拉基书"><option value="马太福音"><option value="马可福音"><option value="路加福音"><option value="约翰福音"><option value="使徒行传"><option value="罗马书"><option value="哥林多前书"><option value="哥林多后书"><option value="加拉太书"><option value="以弗所书"><option value="腓立比书"><option value="歌罗西书"><option value="帖撒罗尼迦前书"><option value="帖撒罗尼迦后书"><option value="提摩太前书"><option value="提摩太后书"><option value="提多书"><option value="希伯来书"><option value="雅各书"><option value="彼得前书"><option value="彼得后书"><option value="约翰一书"><option value="犹大书"><option value="启示录"><option value="历史书精选"><option value="诗歌智慧书精选"><option value="先知书精选"><option value="书信精选"><option value="新生命1·第一课 神是怎样的"><option value="新生命1·第二课 罪如何进入世界"><option value="新生命1·第三课 人的问题及神的答案"><option value="新生命1·第四课 耶稣基督真是神吗？"><option value="新生命1·第五课 耶稣基督的死"><option value="新生命1·第六课 耶稣基督的复活"><option value="新生命1·第七课 我当如何行才可以得救（上）"><option value="新生命1·第八课 我当如何行才可以得救（下）"><option value="新生命1·第九课 我怎知我已得救"><option value="新生命1·第十课 与基督联合"><option value="新生命1·第十一课 耶稣基督的再临"><option value="新生命1·第十二课 你信的是这个吗"><option value="新生命2·第一课 耶稣基督，万有的中心"><option value="新生命2·第二课 耶稣基督，所应许的救主"><option value="新生命2·第三课 耶稣基督，神在肉身显现"><option value="新生命2·第四课 耶稣基督，天国君王"><option value="新生命2·第五课 耶稣基督，门徒之主"><option value="新生命2·第六课 耶稣基督，道路真理生命"><option value="新生命2·第七课 耶稣基督，背负我们罪孽的羔羊"><option value="新生命2·第八课 耶稣基督，复活的生命之主"><option value="新生命2·第九课 耶稣基督，天上地上同在的主"><option value="新生命2·第十课 耶稣基督，我们的挽回祭"><option value="新生命2·第十一课 耶稣基督，我们的挽回祭"><option value="新生命2·第十二课 耶稣基督，我们的挽回祭"></datalist>
-        <div class="tabs" role="group" aria-label="页面" style="flex:0 0 auto"><button id="vHw" aria-pressed="true">作业检查</button><button id="vStats" aria-pressed="false">学习情况</button><button id="vWrite" aria-pressed="false">造句</button><button id="vAcct" aria-pressed="false">组员账号与密码</button><button id="vUsers" aria-pressed="false" hidden>全部用户</button></div>
-        <span class="hint" id="codeBox"></span><button class="btn ghost small" id="regenCode" type="button" title="重新生成后，旧邀请码立刻失效">换邀请码</button>
-        <span style="flex:1"></span>
-        <form id="newClass" class="row" style="flex-wrap:nowrap"><input id="newClassName" placeholder="新小组名称，例如 周五查经小组" maxlength="40" style="width:200px"><button class="btn small" type="submit">新建小组</button></form>
+      <div class="lay">
+      <aside class="card side noprint">
+        <h3 class="sideh">我带领的小组</h3>
+        <div id="gList" class="glist" role="list"></div>
+        <form id="newClass" class="newg"><input id="newClassName" placeholder="新小组名称" maxlength="40"><button class="btn small" type="submit">新建小组</button></form>
+        <button class="gbtn usersbtn" id="vUsers" type="button" aria-pressed="false" hidden>全部用户</button>
+        <select id="classSel" hidden aria-hidden="true"></select>
+      </aside>
+      <div class="mainc">
+      <div class="card ghead noprint" id="gHead">
+        <div class="row ghrow"><h2 id="gName"></h2><span class="hint" id="codeBox"></span><button class="btn ghost small" id="regenCode" type="button" title="重新生成后，旧邀请码立刻失效">换邀请码</button></div>
+        <div class="tabs" role="group" aria-label="页面"><button id="vHw" aria-pressed="true">作业检查</button><button id="vStats" aria-pressed="false">学习情况</button><button id="vWrite" aria-pressed="false">造句</button><button id="vAcct" aria-pressed="false">组员账号</button><button id="vSet" aria-pressed="false">作业设置</button></div>
       </div>
+      <datalist id="hwList"><option value="创世记"><option value="出埃及记"><option value="利未记"><option value="民数记"><option value="申命记"><option value="约书亚记"><option value="士师记"><option value="撒母耳记上"><option value="撒母耳记下"><option value="列王纪上"><option value="列王纪下"><option value="诗篇"><option value="箴言"><option value="传道书"><option value="雅歌"><option value="以赛亚书"><option value="耶利米书"><option value="耶利米哀歌"><option value="以西结书"><option value="但以理书"><option value="何西阿书"><option value="约珥书"><option value="阿摩司书"><option value="约拿书"><option value="弥迦书"><option value="西番雅书"><option value="撒迦利亚书"><option value="玛拉基书"><option value="马太福音"><option value="马可福音"><option value="路加福音"><option value="约翰福音"><option value="使徒行传"><option value="罗马书"><option value="哥林多前书"><option value="哥林多后书"><option value="加拉太书"><option value="以弗所书"><option value="腓立比书"><option value="歌罗西书"><option value="帖撒罗尼迦前书"><option value="帖撒罗尼迦后书"><option value="提摩太前书"><option value="提摩太后书"><option value="提多书"><option value="希伯来书"><option value="雅各书"><option value="彼得前书"><option value="彼得后书"><option value="约翰一书"><option value="犹大书"><option value="启示录"><option value="历史书精选"><option value="诗歌智慧书精选"><option value="先知书精选"><option value="书信精选"><option value="新生命1·第一课 神是怎样的"><option value="新生命1·第二课 罪如何进入世界"><option value="新生命1·第三课 人的问题及神的答案"><option value="新生命1·第四课 耶稣基督真是神吗？"><option value="新生命1·第五课 耶稣基督的死"><option value="新生命1·第六课 耶稣基督的复活"><option value="新生命1·第七课 我当如何行才可以得救（上）"><option value="新生命1·第八课 我当如何行才可以得救（下）"><option value="新生命1·第九课 我怎知我已得救"><option value="新生命1·第十课 与基督联合"><option value="新生命1·第十一课 耶稣基督的再临"><option value="新生命1·第十二课 你信的是这个吗"><option value="新生命2·第一课 耶稣基督，万有的中心"><option value="新生命2·第二课 耶稣基督，所应许的救主"><option value="新生命2·第三课 耶稣基督，神在肉身显现"><option value="新生命2·第四课 耶稣基督，天国君王"><option value="新生命2·第五课 耶稣基督，门徒之主"><option value="新生命2·第六课 耶稣基督，道路真理生命"><option value="新生命2·第七课 耶稣基督，背负我们罪孽的羔羊"><option value="新生命2·第八课 耶稣基督，复活的生命之主"><option value="新生命2·第九课 耶稣基督，天上地上同在的主"><option value="新生命2·第十课 耶稣基督，我们的挽回祭"><option value="新生命2·第十一课 耶稣基督，我们的挽回祭"><option value="新生命2·第十二课 耶稣基督，我们的挽回祭"></datalist>
       <p class="msg err" id="appMsg"></p>
 
       <div id="noClass" class="card empty" hidden>还没有小组。在上面输入小组名称，点“新建小组”。</div>
+
+      <!-- 作业设置 -->
+      <div id="setView" hidden>
+        <div class="card">
+          <h2 style="font-size:20px">作业设置</h2>
+          <p class="hint">作业经文包：组员的测验榜默认显示它。每天关数大于 0 时，组员每天要先在这个经文包里过完这么多个新关卡，才能玩其他经文包、对战和词汇。填 0 表示不布置作业。</p>
+          <form id="hwForm" class="row" style="gap:10px" title="作业经文包：组员的测验榜默认显示它；每天关数大于 0 时，组员要先过完今天的新关卡，才能玩其他经文包、对战和词汇。"><label for="hwPack" style="flex-direction:row;align-items:center;gap:6px;white-space:nowrap">作业经文包<input id="hwPack" list="hwList" placeholder="未设置" maxlength="40" style="width:130px"></label><label for="hwDaily" style="flex-direction:row;align-items:center;gap:6px;white-space:nowrap" title="每天要完成的新关卡数。完成前，组员不能玩其他经文包、对战和词汇。填 0 表示不限制。">每天<input id="hwDaily" type="number" min="0" max="50" inputmode="numeric" style="width:56px;text-align:center" placeholder="0">关</label><button class="btn small" type="submit">保存</button><span class="hint" id="hwMsg"></span></form>
+        </div>
+      </div>
 
       <!-- 全部用户（仅主账号） -->
       <div id="usersView" hidden>
         <div class="card">
           <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="font-size:20px">全部用户</h2>
             <form id="uForm" class="row" style="flex-wrap:nowrap"><input id="uq" placeholder="搜登录名、显示名或邮箱" style="width:220px"><button class="btn small">搜索</button></form></div>
-          <p class="hint">在这里指定或取消带领者，把人加进某个小组，或者把小组交给某个带领者。取消带领者后，他带的小组转给主账号。</p>
+          <p class="hint">点一行看这个人的详细记录。也可以在这里指定或取消带领者、把人加进某个小组，或者把小组交给某个带领者。取消带领者后，他带的小组转给主账号。</p>
           <div class="tablewrap"><table id="usersTbl"></table></div>
         </div>
       </div>
@@ -194,7 +218,7 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
       </div>
 
       <!-- 学习情况 -->
-      <div id="statsView" class="wrap" hidden>
+      <div id="statsView" hidden>
         <div class="tiles" id="tiles"></div>
         <div class="card">
           <div class="row" style="justify-content:space-between;margin-bottom:8px">
@@ -240,15 +264,16 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
           <div class="tablewrap"><table id="acctTbl"></table></div>
         </div>
       </div>
+    </div></div>
     </div>
   </section>
 </div>
 
 <script>
-/* 带领者后台：用游戏的同一个账号登录（登录名 + 密码）。带领者专属链接 leader.html#k=钥匙：这台设备记住钥匙，不用登录。 */
+/* 带领者后台：用游戏的同一个账号登录（登录名 + 密码）；在游戏里已登录的带领者点“带领者后台”进来，不用再登录。带领者专属链接 leader.html#k=钥匙：这台设备记住钥匙，不用登录。 */
 const KEY=(()=>{const m=location.hash.match(/k=([\w-]{20,})/);try{if(m){localStorage.setItem("xb-leader-key",m[1])}return m?m[1]:(localStorage.getItem("xb-leader-key")||localStorage.getItem("xb-teacher-key"))}catch(e){return m&&m[1]}})();
 const SB_URL="https://ndaliuqndcongzdaekgu.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5kYWxpdXFuZGNvbmd6ZGFla2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3OTg5MDIsImV4cCI6MjEwOTM3NDkwMn0.W6gYi-pRe7bM5adLl0YpwtqJq9lSQ0OnextINsOGrr8";
-let TOK=(()=>{try{return localStorage.getItem("xb-leader-tok")}catch(e){return null}})();
+let TOK=(()=>{try{return localStorage.getItem("xb-leader-tok")||localStorage.getItem("xb-tok")&&JSON.parse(localStorage.getItem("xb-tok"))}catch(e){return null}})();
 const SB={async rpc(fn,args){const body={...(args||{})};if(fn!=="user_login")body.p_token=TOK||null;
   const h={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"};if(KEY&&!TOK)h["x-leader-key"]=KEY;
   try{const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:"POST",headers:h,body:JSON.stringify(body)});const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){}
@@ -291,10 +316,14 @@ $("#logout").onclick=async()=>{if(KEY&&!TOK){try{localStorage.removeItem("xb-lea
 async function loadClasses(keep){const {data,error}=await SB.rpc("leader_groups");
   if(error){$("#appMsg").textContent=errText(error);return}
   CLASSES=data||[];const sel=$("#classSel");sel.innerHTML=CLASSES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  $("#gList").innerHTML=CLASSES.map(c=>`<button class="gbtn" type="button" role="listitem" data-id="${c.id}"><b></b><small>${c.members} 人</small></button>`).join("");
+  $("#gList").querySelectorAll(".gbtn").forEach((el,i)=>{el.querySelector("b").textContent=CLASSES[i].name;
+    el.onclick=()=>{if(VIEW==="users")VIEW="hw";sel.value=CLASSES[i].id;sel.onchange()}});
   $("#noClass").hidden=CLASSES.length>0;
   if(!CLASSES.length){CID=null;$("#statsView").hidden=$("#acctView").hidden=true;return}
   const saved=+localStorage.getItem("xb-leader-group")||0;CID=keep||(CLASSES.some(c=>c.id===saved)?saved:CLASSES[0].id);sel.value=CID;loadHw();drawCode();showView()}
-function drawCode(){const c=CLASSES.find(x=>x.id===CID)||{};$("#codeBox").innerHTML=`邀请码 <b class="pw">${esc(c.invite_code||"")}</b> · 账号前缀 <b class="pw">${esc(c.prefix||"")}</b>${ME&&ME.is_admin&&c.leader_name?` · 带领者 ${esc(c.leader_name)}`:""}`}
+function drawGroups(){$("#gList").querySelectorAll(".gbtn").forEach(el=>el.setAttribute("aria-pressed",VIEW!=="users"&&+el.dataset.id===CID))}
+function drawCode(){const c=CLASSES.find(x=>x.id===CID)||{};$("#gName").textContent=c.name?`${c.name} · ${c.members} 人`:"";drawGroups();$("#codeBox").innerHTML=`邀请码 <b class="pw">${esc(c.invite_code||"")}</b> · 账号前缀 <b class="pw">${esc(c.prefix||"")}</b>${ME&&ME.is_admin&&c.leader_name?` · 带领者 ${esc(c.leader_name)}`:""}`}
 let HW={};
 function drawHwForm(){const h=HW[CID]||{};$("#hwPack").value=h.pack||"";$("#hwDaily").value=h.daily||"";$("#hwMsg").textContent=""}
 function loadHw(){HW={};CLASSES.forEach(r=>HW[r.id]={pack:r.hw_pack||"",daily:r.hw_daily||0});drawHwForm()}
@@ -311,13 +340,14 @@ $("#newClass").onsubmit=async e=>{e.preventDefault();const n=$("#newClassName").
   const {data,error}=await SB.rpc("leader_create_group",{p_name:n});if(error){$("#appMsg").textContent=errText(error);return}
   $("#newClassName").value="";localStorage.setItem("xb-leader-group",data.id);await loadClasses(data.id);setView("acct")};
 
-let VIEW=(()=>{try{return localStorage.getItem("xb-leader-view")||"hw"}catch(e){return "hw"}})();if(!["hw","stats","acct","write","users"].includes(VIEW))VIEW="hw";
+let VIEW=(()=>{try{return localStorage.getItem("xb-leader-view")||"hw"}catch(e){return "hw"}})();if(!["hw","stats","acct","write","users","set"].includes(VIEW))VIEW="hw";
 function setView(v){if(v!==VIEW)$("#detail").hidden=true;VIEW=v;try{localStorage.setItem("xb-leader-view",v)}catch(e){}showView()}
-$("#vHw").onclick=()=>setView("hw");$("#vStats").onclick=()=>setView("stats");$("#vAcct").onclick=()=>setView("acct");$("#vWrite").onclick=()=>setView("write");$("#vUsers").onclick=()=>setView("users");
+$("#vHw").onclick=()=>setView("hw");$("#vStats").onclick=()=>setView("stats");$("#vAcct").onclick=()=>setView("acct");$("#vWrite").onclick=()=>setView("write");$("#vSet").onclick=()=>setView("set");$("#vUsers").onclick=()=>setView("users");
 function showView(){if(VIEW==="users"&&!(ME&&ME.is_admin&&TOK))VIEW="hw";if(!CID&&VIEW!=="users")return;
-  [["hw","#vHw"],["stats","#vStats"],["write","#vWrite"],["acct","#vAcct"],["users","#vUsers"]].forEach(([k,b])=>$(b).setAttribute("aria-pressed",VIEW===k));
+  [["hw","#vHw"],["stats","#vStats"],["write","#vWrite"],["acct","#vAcct"],["set","#vSet"],["users","#vUsers"]].forEach(([k,b])=>$(b).setAttribute("aria-pressed",VIEW===k));drawGroups();
+  $("#gHead").hidden=VIEW==="users";$("#setView").hidden=VIEW!=="set";
   $("#hwView").hidden=VIEW!=="hw";$("#statsView").hidden=VIEW!=="stats";$("#acctView").hidden=VIEW!=="acct";$("#writeView").hidden=VIEW!=="write";$("#usersView").hidden=VIEW!=="users";
-  if(VIEW==="users"){$("#detail").hidden=true;loadUsers();return}if(VIEW==="acct"||VIEW==="write")$("#detail").hidden=true;
+  if(VIEW==="users"){$("#detail").hidden=true;loadUsers();return}if(VIEW==="acct"||VIEW==="write"||VIEW==="set")$("#detail").hidden=true;if(VIEW==="set")return;
   loadOverview();loadAccounts();if(VIEW==="hw")loadDay();if(VIEW==="write")loadWritings()}
 
 /* ---------- 全部用户（仅主账号） ---------- */
@@ -325,7 +355,9 @@ let USERS=[];
 async function loadUsers(){const {data,error}=await SB.rpc("admin_users",{p_q:$("#uq").value.trim()});if(error){$("#appMsg").textContent=errText(error);return}USERS=data||[];drawUsers()}
 function drawUsers(){const t=$("#usersTbl");if(!USERS.length){t.innerHTML=`<tbody><tr><td class="empty">没有找到。</td></tr></tbody>`;return}
   const opts=CLASSES.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
-  t.innerHTML=`<thead><tr><th>显示名</th><th>登录名</th><th>小组</th><th>星星</th><th>身份</th><th class="ops"></th></tr></thead><tbody>`+USERS.map(u=>`<tr data-id="${u.id}" style="cursor:default">
+  setTimeout(()=>t.querySelectorAll("tbody tr[data-id]").forEach(tr=>{tr.style.cursor="pointer";tr.title="点一下看这个人的详细记录";
+    tr.onclick=e=>{if(e.target.closest("button,select"))return;openDetail(+tr.dataset.id)}}),0);
+  t.innerHTML=`<thead><tr><th>显示名</th><th>登录名</th><th>小组</th><th>星星</th><th>身份</th><th class="ops"></th></tr></thead><tbody>`+USERS.map(u=>`<tr data-id="${u.id}">
     <td>${esc(u.name)}${u.show_on_board?"":' <span class="hint">（总榜已隐藏）</span>'}</td><td class="pw">${esc(u.username)}</td><td>${esc(u.groups||"—")}</td><td>${u.stars}</td>
     <td>${u.is_admin?"主账号":u.is_leader?"带领者":"用户"}</td>
     <td class="ops"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap">${u.is_admin?"":`<button class="btn ghost small" data-op="lead">${u.is_leader?"取消带领者":"设为带领者"}</button>`}
@@ -432,7 +464,7 @@ function drawTable(){const t=$("#tbl");
   t.querySelectorAll("tbody tr[data-id]").forEach(tr=>tr.onclick=()=>openDetail(+tr.dataset.id))}
 
 /* ---------- 组员详情 ---------- */
-async function openDetail(id){let r=ROWS.find(x=>x.id===id);if(!r){await loadOverview();r=ROWS.find(x=>x.id===id);if(!r)return}const box=$("#detail");box.hidden=false;box.innerHTML=`<p class="hint">正在载入 ${esc(r.name)} 的数据……</p>`;
+async function openDetail(id){let r=ROWS.find(x=>x.id===id);if(!r){const q=await SB.rpc("leader_user_summary",{p_user:id});if(q.error){$("#appMsg").textContent=errText(q.error);return}r=q.data;if(!r)return}const box=$("#detail");box.hidden=false;box.innerHTML=`<p class="hint">正在载入 ${esc(r.name)} 的数据……</p>`;
   const {data,error}=await SB.rpc("leader_user_detail",{p_user:id});if(error){box.innerHTML=`<p class="msg err">${esc(errText(error))}</p>`;return}
   box.innerHTML=`<div class="dhead"><h3>${esc(r.name)}<small class="hint" style="font-family:var(--f-body);font-weight:400;margin-left:8px">账号 ${esc(r.username)} · ${ago(r.last_seen)}</small></h3><button class="btn ghost small" id="dClose">收起</button></div>
     <div class="tiles"><div class="tile"><b>${dur(r.week_sec)}</b><span>近 7 天练习</span></div><div class="tile"><b>${dur(r.total_sec)}</b><span>累计练习</span></div><div class="tile"><b>${r.passed} 关</b><span>已过关${r.adv?"（默写 "+r.adv+" 关）":""}</span></div><div class="tile"><b>${r.tests?r.best_score+" 分":"—"}</b><span>测验最高分 · 共 ${r.tests} 次</span></div></div>
