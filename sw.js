@@ -1,8 +1,8 @@
 /* 离线缓存：打开过一次后，没网也能打开页面。
    页面（.html）先上网取最新的，取不到或超过 4 秒才用缓存，所以有网时总是新版本；
    图片、图标、字体先用缓存，同时在后台更新；服务器数据（supabase）一律不缓存。 */
-const C = "xinban-2";
-const PRE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/apple-touch-icon.png", "./assets/e_duel.webp","./assets/e_mem.webp","./assets/e_test.webp","./assets/glow.webp","./assets/home_l.webp","./assets/home_p.webp","./assets/lake.webp","./assets/map.webp","./assets/stone.webp"];
+const C = "xinban-3";
+const PRE = ["./", "./index.html", "./i18n.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/apple-touch-icon.png", "./assets/e_duel.webp","./assets/e_mem.webp","./assets/e_test.webp","./assets/glow.webp","./assets/home_l.webp","./assets/home_p.webp","./assets/lake.webp","./assets/map.webp","./assets/stone.webp"];
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(PRE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const put = (r, res) => { if (res && (res.ok || res.type === "opaque")) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; };

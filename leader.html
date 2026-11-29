@@ -158,12 +158,13 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
 #helpPanel{position:fixed;inset:0;z-index:80;background:rgba(40,25,5,.4);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
 #helpPanel[hidden]{display:none}#helpPanel .card{max-width:640px;width:100%}.helpi{border-top:1px solid var(--line);padding:12px 0}.helpi h3{margin:0 0 4px;font-size:16px}.helpi p{margin:0 0 8px;line-height:1.6;font-size:14px}
 </style>
+<script src="i18n.js" defer></script>
 </head>
 <body>
 <div class="wrap">
   <div class="top noprint">
     <div class="brand"><h1>心版</h1><span>带领者后台</span></div>
-    <div class="row"><button class="btn ghost small" id="helpBtn" type="button" hidden>功能介绍</button><a class="btn ghost small" href="./" style="text-decoration:none">回到游戏</a><span class="hint" id="me"></span><button class="btn ghost small" id="logout" hidden>退出登录</button></div>
+    <div class="row"><button class="btn ghost small" id="langBtn" type="button" data-noi18n>English</button><button class="btn ghost small" id="helpBtn" type="button" hidden>功能介绍</button><a class="btn ghost small" href="./" style="text-decoration:none">回到游戏</a><span class="hint" id="me"></span><button class="btn ghost small" id="logout" hidden>退出登录</button></div>
   </div>
 
   <!-- 登录 / 注册 -->
@@ -666,6 +667,11 @@ $("#helpBtn").onclick=()=>{const adm=!!(ME&&ME.is_admin&&TOK);
     if(!CID&&b.dataset.tour!=="users"){$("#appMsg").textContent="先在左栏新建一个小组，才能看这一项。";return}tour(b.dataset.tour)});
   $("#helpPanel").hidden=false};
 $("#helpClose").onclick=()=>$("#helpPanel").hidden=true;$("#helpPanel").onclick=e=>{if(e.target.id==="helpPanel")$("#helpPanel").hidden=true};
+
+/* 界面语言：和游戏共用一个设置（跟着经文版本走：英文＝ESV） */
+function drawLangBtn(){const en=window.XB_I18N&&XB_I18N.lang()==="en";$("#langBtn").textContent=en?"中文":"English"}
+$("#langBtn").onclick=()=>{const en=!(window.XB_I18N&&XB_I18N.lang()==="en");try{localStorage.setItem("xb-lang",JSON.stringify(en?"en":"zh"))}catch(e){}if(window.XB_I18N)XB_I18N.set(en?"en":"zh");drawLangBtn()};
+addEventListener("DOMContentLoaded",drawLangBtn);drawLangBtn();
 </script>
 </body>
 </html>

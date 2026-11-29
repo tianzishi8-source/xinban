@@ -8,6 +8,7 @@
 <body>
 <title>心版 · 钥节游戏厅</title>
 <link rel="manifest" href="manifest.webmanifest">
+<script src="i18n.js" defer></script>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1275,7 +1276,7 @@ async function ensureEn(list){if(!EN())return true;const need=uniq(list.filter(v
   catch(e){toast("英文经文载入失败，请检查网络后再试");return false}
   finally{$("#enLoad").hidden=true}}
 const needEn=async list=>{if(!EN())return true;if(enLoading)await enLoading;enLoading=ensureEn(list);const ok=await enLoading;enLoading=null;return ok};
-function setLang(l){if(l===LANG)return;LANG=l;store.set("xb-lang",l);document.body.dataset.lang=l;GKEYS=null;buildAll();
+function setLang(l){if(l===LANG)return;LANG=l;store.set("xb-lang",l);if(window.XB_I18N)XB_I18N.set(l);document.body.dataset.lang=l;GKEYS=null;buildAll();
   if(!setPack(PACK)||!LIB.length)setPack({kind:"book",key:"约翰福音"});renderHome();if(EN())needEn(LIB).then(()=>renderHome())}
 
 /* ===== 主祷文、使徒信经：按行逐级闯关 ===== */
