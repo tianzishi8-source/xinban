@@ -1934,9 +1934,8 @@ async function flushQ(){if(!ACC.tok||flushQ.busy)return;flushQ.busy=true;
     if(items.length){await rpc("user_save_progress",{p_token:ACC.tok,p_items:items});Q.p={};saveQ()}
     if(Q.l.length){const b=Q.l.slice(0,200);await rpc("user_save_plays",{p_token:ACC.tok,p_items:b});Q.l.splice(0,b.length);saveQ()}
     while(Q.t.length){const x=Q.t[0];await rpc("user_save_test",{p_token:ACC.tok,p_score:x.s,p_correct:x.c,p_wrong:x.w,p_combo:x.b,p_pack:x.p});Q.t.shift();saveQ()}
-    if(Q.sec>0){const n=Math.min(Q.sec,120),ks=Object.keys(Q.a).slice(0,20),acts=ks.map(k=>{const [m,p]=k.split("\t");return {p,m,s:Math.min(Q.a[k],120)}});
-      await rpc("user_heartbeat",{p_token:ACC.tok,p_seconds:n,p_acts:acts});Q.sec-=n;
-      for(const x of acts){const k=x.m+"\t"+x.p;HWX[k]=(HWX[k]||0)+x.s;Q.a[k]-=x.s;if(Q.a[k]<=0)delete Q.a[k]}saveQ();if(TD.hw&&TD.hw.length)tdSync()}
+    if(Q.sec>0){const b=beatPart();beatTake(b,1);try{await rpc("user_heartbeat",{p_token:ACC.tok,p_seconds:b.n,p_acts:b.acts})}catch(e){beatTake(b,-1);throw e}
+      beatDone(b);if(TD.hw&&TD.hw.length)tdSync()}
   }catch(e){if(e.code==="SESSION_EXPIRED")sessionGone()}flushQ.busy=false}
 function cloudProgress(keys){if(!ACC.tok)return;keys.filter(k=>k&&(MEM[k]||ADV[k])).forEach(k=>Q.p[k]=[MEM[k]||0,ADV[k]||0]);saveQ();flushQ()}
 function cloudPlay(x){if(!ACC.tok)return;Q.l.push(x);if(Q.l.length>400)Q.l.splice(0,Q.l.length-400);saveQ();flushQ()}
@@ -2016,14 +2015,20 @@ async function accLogout(){const t=ACC.tok;await flushQ();try{await rpc("user_lo
   ACC.tok=null;ACC.name="";ACC.me=null;ACC.groups=[];accSave();resetLocal();drawAcc();show("home");renderHome();toast("已退出");showLogin()}
 /* 练习时长：页面在前台、最近 2 分钟内有操作才计时，每分钟上报一次 */
 let lastAct=Date.now(),actSec=0;["pointerdown","keydown","touchstart","wheel"].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
-const curAct=()=>SCR==="mem"?"map\t"+packTitle(PACK):SCR==="test"?"test\t"+packTitle(PACK):null;
+const packZh=k=>k&&k.kind==="text"?k.key:packTitle(k);/* 记时间一律用中文包名，和带领者布置的包名一致 */
+const curAct=()=>SCR==="mem"?"map\t"+packZh(PACK):SCR==="test"?"test\t"+packZh(PACK):null;
 const mergeAct=()=>{for(const k in ACT)Q.a[k]=(Q.a[k]||0)+ACT[k];ACT={}};
 setInterval(()=>{if(!ACC.tok||document.visibilityState!=="visible"||Date.now()-lastAct>120000)return;actSec++;
   const a=curAct();if(a)ACT[a]=(ACT[a]||0)+1;
   if(actSec>=60){Q.sec+=actSec;actSec=0;mergeAct();saveQ();flushQ()}else if(a&&TD.hw&&TD.hw.length&&actSec%10===0&&SCR==="home")drawHwBar()},1000);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&ACC.tok&&actSec>0){const n=actSec;actSec=0;
-  mergeAct();const acts=Object.entries(Q.a).slice(0,20).map(([k,v])=>{const [m,p]=k.split("\t");return {p,m,s:Math.min(v,120)}});const sent=Q.a;Q.a={};saveQ();
-  rpc("user_heartbeat",{p_token:ACC.tok,p_seconds:n,p_acts:acts},true).then(()=>{for(const k in sent)HWX[k]=(HWX[k]||0)+sent[k]}).catch(()=>{Q.sec+=n;for(const k in sent)Q.a[k]=(Q.a[k]||0)+sent[k];saveQ()})}});
+/* 一次上报最多 120 秒、20 项；发之前先从本地扣掉（页面被关掉也不会重复发），失败再加回来；剩下的下次再发 */
+function beatPart(){return {n:Math.min(Q.sec,120),acts:Object.keys(Q.a).slice(0,20).map(k=>{const [m,p]=k.split("\t");return {p,m,s:Math.min(Q.a[k],120)}}).filter(x=>x.s>0)}}
+function beatTake(b,sign){Q.sec-=sign*b.n;for(const x of b.acts){const k=x.m+"\t"+x.p;Q.a[k]=(Q.a[k]||0)-sign*x.s;if(Q.a[k]<=0)delete Q.a[k]}saveQ()}
+function beatDone(b){for(const x of b.acts){const k=x.m+"\t"+x.p;HWX[k]=(HWX[k]||0)+x.s}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="hidden"||!ACC.tok)return;
+  if(actSec>0){Q.sec+=actSec;actSec=0;mergeAct();saveQ()}
+  if(flushQ.busy||Q.sec<=0)return;const b=beatPart();beatTake(b,1);
+  rpc("user_heartbeat",{p_token:ACC.tok,p_seconds:b.n,p_acts:b.acts},true).then(()=>beatDone(b)).catch(()=>beatTake(b,-1))});
 addEventListener("online",flushQ);
 
 document.body.dataset.lang=LANG;

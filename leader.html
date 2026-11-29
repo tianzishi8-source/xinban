@@ -369,6 +369,8 @@ $("#hwForm").onsubmit=async e=>{e.preventDefault();const m=$("#hwMsg");m.classNa
   if(!useMin&&!useLv){m.textContent="至少勾选一项要求：练习时长或过关。";return}
   if(useMin&&!(mins>=1&&mins<=600)){m.textContent="练习时长填 1–600 分钟。";return}
   if(useLv&&(!lvPack||!(lv>=1&&lv<=200))){m.textContent="过关要选经文包，并填 1–200 个关卡。";return}
+  const inList=v=>[...$("#hwList").options].some(o=>o.value===v),minPack=$("#hwMinPack").value.trim();
+  if((useMin&&minPack&&!inList(minPack))||(useLv&&!inList(lvPack))){m.textContent="经文包请从列表里选（名称要一字不差，组员那边才认得）。";return}
   if(sched==="until"&&!end){m.textContent="请选截止日期。";return}
   const {data,error}=await SB.rpc("leader_set_homework",{p_group:CID,p_mins:useMin?mins:null,p_mins_pack:useMin?$("#hwMinPack").value.trim()||null:null,p_mins_mode:$("#hwMinMode").value,
     p_lv_pack:useLv?lvPack:null,p_lv_count:useLv?lv:null,p_sched:sched,p_end_day:sched==="until"?end:null});

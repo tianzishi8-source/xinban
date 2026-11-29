@@ -85,3 +85,17 @@ test("作业检查：每人闯关、测验分钟和过关数，两项都达到�
   assert.deepEqual(await hw(pg, k1), []);
   assert.equal((await rpc(pg, "leader_groups", { p_token: adm })).find(x => x.id === g7).hw, null);
 });
+
+test("作业检查：截止型过关按截止期内最近一次上报算；全都背过（目标 0）算完成", async () => {
+  const { pg, adm, k1, set, g7 } = await setup();
+  const end = (await one(pg, "select (private.today()+3)::text d")).d;
+  await set({ p_lv_pack: "约翰福音", p_lv_count: 2, p_sched: "until", p_end_day: end });
+  await pg.exec(`update public.homeworks set start_day=private.today()-2 where group_id=${g7};
+    insert into public.hw_days(user_id,day,pack,new_levels,target) select id, private.today()-2, '约翰福音', 2, 2 from public.users where username='km01';`);
+  const day = async (u) => (await rpc(pg, "leader_hw_day", { p_token: adm, p_group: g7, p_day: (await one(pg, "select private.today()::text d")).d })).find(r => r.username === u);
+  const r = await day("km01");
+  assert.equal(r.levels, 2); assert.equal(r.done, true);
+  await set({ p_lv_pack: "约翰福音", p_lv_count: 2, p_sched: "daily" });
+  await rpc(pg, "user_hw_report", { p_token: k1, p_pack: "约翰福音", p_new: 0, p_target: 0 });
+  assert.equal((await day("km01")).done, true);
+});

@@ -33,6 +33,11 @@ alter table public.activity_daily enable row level security;
 drop function if exists public.leader_set_homework(text, bigint, text, int);
 drop function if exists public.leader_groups(text);
 drop function if exists public.user_heartbeat(text, int);
+do $$ begin
+  if exists (select 1 from public.groups where hw_pack is not null or coalesce(hw_daily, 0) > 0) then
+    raise exception '还有小组设着旧作业（groups.hw_pack/hw_daily），先处理再迁移';
+  end if;
+end $$;
 alter table public.groups drop column hw_pack, drop column hw_daily;
 
 create or replace function private.groups_json(p_uid bigint) returns json
@@ -186,11 +191,13 @@ begin
       'levels', case when f is null or h.lv_pack is null then null else coalesce(hd.new_levels, 0) end,
       'done', case when f is null then null else
                 (h.mins is null or private.hw_secs(s.id, h, f, p_day) >= h.mins * 60)
-                and (h.lv_count is null or coalesce(hd.new_levels, 0) >= least(h.lv_count, coalesce(nullif(hd.target, 0), h.lv_count))) end,
+                and (h.lv_count is null or coalesce(hd.new_levels, 0) >= least(h.lv_count, coalesce(hd.target, h.lv_count))) end,
       'asked', r.asked, 'wrong', r.wrong,
       'pending', (select count(*) from public.reviews v where v.user_id = s.id and v.cleared_at is null)))
     from public.users s join public.group_members m on m.user_id = s.id and m.group_id = p_group
-    left join public.hw_days hd on hd.user_id = s.id and hd.day = p_day and hd.pack = coalesce(h.lv_pack, '')
+    left join lateral (select x.new_levels, x.target from public.hw_days x
+                       where x.user_id = s.id and x.pack = coalesce(h.lv_pack, '') and x.day between coalesce(f, p_day) and p_day
+                       order by x.day desc limit 1) hd on true
     left join public.review_days r on r.user_id = s.id and r.day = p_day), '[]'::json);
 end $$;
 

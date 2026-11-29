@@ -71,6 +71,9 @@ async def main():
         await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(200)
         check("至少勾选一项" in await pg.inner_text("#hwMsg"), "什么要求都没选时提示")
         await pg.fill("#hwMin", "20"); await pg.select_option("#hwMinMode", "test"); await pg.fill("#hwEnd", "2026-12-06")
+        await pg.fill("#hwMinPack", "约汉福音"); await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(200)
+        check("从列表里选" in await pg.inner_text("#hwMsg") and not any(c[0] == "leader_set_homework" for c in calls), "经文包打错字时不保存，提示从列表里选")
+        await pg.fill("#hwMinPack", "")
         await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(500)
         sh = [c for c in calls if c[0] == "leader_set_homework"]
         check(bool(sh) and sh[-1][1] == {"p_token": "T", "p_group": 1, "p_mins": 20, "p_mins_pack": None, "p_mins_mode": "test", "p_lv_pack": None, "p_lv_count": None, "p_sched": "until", "p_end_day": "2026-12-06"},
