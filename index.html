@@ -52,6 +52,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .mecheck{display:flex;align-items:center;gap:8px;margin-top:10px}.mewarn{color:#b8572e;border-color:#e3a98a}
 .megrp{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .mepanel a.btn{text-decoration:none}
+.mehead{display:flex;align-items:center;gap:14px;margin:6px 0 14px}.mehead b{display:block;font-size:20px}.mehead .hint{display:block;margin-top:2px}
+.meava{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 22px/1 var(--f-body);color:#fff;background:linear-gradient(180deg,#d9a35c,#b07a3a)}
+.metabs{margin-bottom:12px}.metabs button{flex:1}.metabs button[aria-pressed="true"]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.mecard{background:rgba(255,255,255,.55);border:1px solid var(--hair);border-radius:18px;padding:6px 16px 16px}.mecard .meh:first-child,.mecard>div>.meh:first-child{margin-top:12px}
 .mejoin{gap:8px;margin-top:14px;flex-wrap:nowrap;position:relative;z-index:1;align-items:center}.mejoin input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.12em;font:600 18px/1.4 var(--f-body);color:var(--ink);background:#fff;border:1px solid var(--hair);border-radius:14px;padding:10px 12px}
 .bgroup{margin-left:6px;border:1.5px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--paper)}
 .chip{font-size:13px;color:var(--muted);border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--paper)}
@@ -976,30 +980,37 @@ body.dshake main{animation:dshake .28s}
   <section class="screen" id="me" hidden>
     <div class="panel mepanel">
       <div class="row" style="justify-content:space-between;align-items:center"><h2>我的</h2><button class="chip" id="meBack" type="button">返回</button></div>
+      <div class="mehead"><span class="meava" id="meAva"></span><div><b id="meHeadName"></b><span class="hint" id="meHeadSub"></span></div></div>
+      <div class="tabsw metabs" id="meTabs" role="tablist"><button type="button" data-t="info">资料</button><button type="button" data-t="grp">小组</button><button type="button" data-t="pw">密码</button></div>
       <p class="msg" id="meMsg" role="status"></p>
-      <p class="tip mewarn" id="meInit" hidden>你现在用的是带领者发的初始密码，建议在下面改成只有你知道的密码。</p>
-      <label class="fld" for="meUser">登录名<input id="meUser" readonly></label>
-      <p class="tip">登录名：登录时用，只有你自己知道，建好后不能改</p>
-      <label class="fld" for="meName">显示名<input id="meName" maxlength="20"></label>
-      <p class="tip">显示名：别人在榜单和小组里看到的名字，随时可以改</p>
-      <label class="fld" for="meEmail">邮箱（选填）<input id="meEmail" type="email" maxlength="120" placeholder="填了以后可以用来找回密码"></label>
-      <label class="mecheck"><input type="checkbox" id="meShow"> 在总榜上显示我</label>
-      <p class="tip">关掉以后，别人在总榜上看不到你；你自己仍能看到名次。小组榜和带领者那里不受影响。</p>
-      <div class="row center"><button class="btn" id="meSave" type="button">保存</button></div>
-      <div id="meLedBox" hidden>
-        <h3 class="meh">我带领的小组</h3>
-        <div id="meLed"></div>
-        <div class="row center" style="margin-top:10px"><a class="btn" href="leader.html">打开带领者后台</a></div>
-        <p class="tip">在带领者后台能看每个组员的作答记录、学习情况和造句，管理组员账号、布置作业。</p>
+      <p class="tip mewarn" id="meInit" hidden>你现在用的是带领者发的初始密码，建议在“密码”里改成只有你知道的密码。</p>
+      <div class="mecard" data-t="info">
+        <label class="fld" for="meUser">登录名<input id="meUser" readonly></label>
+        <p class="tip">登录名：登录时用，只有你自己知道，建好后不能改</p>
+        <label class="fld" for="meName">显示名<input id="meName" maxlength="20"></label>
+        <p class="tip">显示名：别人在榜单和小组里看到的名字，随时可以改</p>
+        <label class="fld" for="meEmail">邮箱（选填）<input id="meEmail" type="email" maxlength="120" placeholder="填了以后可以用来找回密码"></label>
+        <label class="mecheck"><input type="checkbox" id="meShow"> 在总榜上显示我</label>
+        <p class="tip">关掉以后，别人在总榜上看不到你；你自己仍能看到名次。小组榜和带领者那里不受影响。</p>
+        <div class="row center"><button class="btn" id="meSave" type="button">保存</button></div>
       </div>
-      <h3 class="meh">我加入的小组</h3>
-      <div id="meGroups"></div>
-      <div class="row mejoin"><input id="meCode" maxlength="6" placeholder="输入 6 位邀请码" autocapitalize="characters" autocomplete="off"><button class="btn" id="meJoin" type="button">加入小组</button></div>
-      <h3 class="meh">修改密码</h3>
-      <label class="fld" for="mePwOld">现在的密码<input id="mePwOld" type="password" autocomplete="current-password" maxlength="40"></label>
-      <label class="fld" for="mePwNew">新密码（至少 6 位）<input id="mePwNew" type="password" autocomplete="new-password" maxlength="40"></label>
-      <label class="fld" for="mePwNew2">再输一次新密码<input id="mePwNew2" type="password" autocomplete="new-password" maxlength="40"></label>
-      <div class="row center"><button class="btn" id="mePwGo" type="button">改密码</button></div>
+      <div class="mecard" data-t="grp" hidden>
+        <div id="meLedBox" hidden>
+          <h3 class="meh">我带领的小组</h3>
+          <div id="meLed"></div>
+          <div class="row center" style="margin-top:12px"><a class="btn" href="leader.html">打开带领者后台</a></div>
+          <p class="tip">在带领者后台能看每个组员的作答记录、学习情况和造句，管理组员账号、布置作业。</p>
+        </div>
+        <h3 class="meh">我加入的小组</h3>
+        <div id="meGroups"></div>
+        <div class="row mejoin"><input id="meCode" maxlength="6" placeholder="输入 6 位邀请码" autocapitalize="characters" autocomplete="off"><button class="btn" id="meJoin" type="button">加入小组</button></div>
+      </div>
+      <div class="mecard" data-t="pw" hidden>
+        <label class="fld" for="mePwOld">现在的密码<input id="mePwOld" type="password" autocomplete="current-password" maxlength="40"></label>
+        <label class="fld" for="mePwNew">新密码（至少 6 位）<input id="mePwNew" type="password" autocomplete="new-password" maxlength="40"></label>
+        <label class="fld" for="mePwNew2">再输一次新密码<input id="mePwNew2" type="password" autocomplete="new-password" maxlength="40"></label>
+        <div class="row center"><button class="btn" id="mePwGo" type="button">改密码</button></div>
+      </div>
       <div class="row center" style="margin-top:18px"><button class="chip" id="meLogout" type="button">退出登录</button></div>
     </div>
   </section>
@@ -1277,6 +1288,8 @@ function packList(k){
   if(k.kind==="search"){const q=k.key.replace(/\s/g,"");if(!q)return [];return ALL.filter(v=>v.zh.includes(q)||v.ref.replace(/\s/g,"").includes(q)||v.full.replace(/\s/g,"").includes(q)).slice(0,200)}
   return []}
 const packTitle=k=>k.kind==="text"?(EN()?(TEXTS.find(t=>t.key===k.key)||{}).en||k.key:k.key):k.kind==="search"?`搜索“${k.key}”`:k.kind==="custom"?"我导入的":k.key;
+const packZh=k=>k&&k.kind==="text"?k.key:packTitle(k);/* 记时间、存测验最高分用中文包名 */
+const tKey=()=>packZh(PACK)+(EN()?"\ten":"");/* 测验最高分按经文包和语言分开 */
 function setPack(k){const l=packList(k);if(!l.length)return false;PACK=k;LIB=l;sel=0;UNITS=unitsOf(l);store.set("xb5-pack",k);return true}
 let packTab="book",showAll=false,packOpen=false;
 function renderPacks(){
@@ -1303,7 +1316,7 @@ $("#packTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{packTab=b.da
 $("#packToggle").onclick=()=>{packOpen=!packOpen;renderPacks()};
 function renderHome(){
   renderPacks();
-  $("#memStat").textContent=`${packTitle(PACK)} · 过关 ${UNITS.filter(u=>MEM[u.key]).length}/${UNITS.length}`;$("#testStat").textContent=TBEST?`最高 ${TBEST}`:"还没考过";
+  $("#memStat").textContent=`${packTitle(PACK)} · 过关 ${UNITS.filter(u=>MEM[u.key]).length}/${UNITS.length}`;{const tb=store.get("xb5-tbest-pack",{})[tKey()]||0;$("#testStat").textContent=tb?`最高 ${tb}`:"还没考过"}
   drawHwBar();
   $("#hudStars").textContent=Object.keys(MEM).filter(k=>!k.includes("#")).reduce((a,k)=>a+(MEM[k]||0),0);$("#hudEng").textContent=memCount();
 }
@@ -1765,7 +1778,7 @@ function nextQ(){
   box.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(T.busy)return;const ok=b.textContent===q.ans;
     b.classList.add(ok?"right":"wrong");if(ok)burstEl(b,16);else{b.classList.add("shake");box.querySelectorAll(".opt").forEach(x=>{if(x.textContent===q.ans)x.classList.add("right")})}answer(ok,q)})}
 function endTest(){
-  stopNow();stopNow=()=>{};const PT=packTitle(PACK),PB=store.get("xb5-tbest-pack",{}),nb=T.score>(PB[PT]||0);PB[PT]=Math.max(PB[PT]||0,T.score);store.set("xb5-tbest-pack",PB);
+  stopNow();stopNow=()=>{};const PT=packTitle(PACK),TK=tKey(),PB=store.get("xb5-tbest-pack",{}),nb=T.score>(PB[TK]||0);PB[TK]=Math.max(PB[TK]||0,T.score);store.set("xb5-tbest-pack",PB);
   TBEST=Math.max(TBEST,T.score);store.set("xb4-tbest",TBEST);cloudTest({s:T.score,c:T.right,w:T.wrong,b:T.best,p:PT});
   LOCALB.push({name:nick(),score:T.score,t:Date.now()});LOCALB.sort((a,b)=>b.score-a.score);LOCALB=LOCALB.slice(0,60);store.set("xb4-local",LOCALB);pushClass();
   document.body.classList.remove("hurry");const acc=T.right+T.wrong?Math.round(T.right/(T.right+T.wrong)*100):0,miss=[...T.missed.values()];
@@ -1984,7 +1997,10 @@ $("#accForm").onsubmit=async e=>{e.preventDefault();const u=$("#accUser").value.
   $("#accGo").disabled=false};
 /* ===== 我的 ===== */
 function meMsg(t,bad){const m=$("#meMsg");m.textContent=t;m.classList.toggle("err",!!bad)}
-function drawMe(){const me=ACC.me||{};$("#meUser").value=me.username||ACC.user||"";$("#meName").value=me.name||ACC.name||"";
+let METAB="info";function meTab(t){METAB=t;document.querySelectorAll("#meTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));document.querySelectorAll("#me .mecard").forEach(c=>c.hidden=c.dataset.t!==t)}
+document.querySelectorAll("#meTabs button").forEach(b=>b.onclick=()=>{meMsg("");meTab(b.dataset.t)});
+function drawMe(){const me=ACC.me||{},nm=me.name||ACC.name||"";$("#meAva").textContent=[...nm][0]||"我";$("#meHeadName").textContent=nm;
+  $("#meHeadSub").textContent=`登录名 ${me.username||ACC.user||""} · ${me.is_admin?"主账号":me.is_leader?"带领者":"用户"}`;meTab(METAB);$("#meUser").value=me.username||ACC.user||"";$("#meName").value=me.name||ACC.name||"";
   $("#meEmail").value=me.email||"";$("#meShow").checked=me.show_on_board!==false;$("#meInit").hidden=!me.pw_is_initial;
   const G=ACC.groups||[];$("#meGroups").innerHTML=G.length?G.map(g=>`<div class="megrp"><b></b><button class="chip" type="button" data-id="${g.id}">退出</button></div>`).join("")
     :`<p class="hint">还没有加入小组。有邀请码的话，在下面输入就能加入。</p>`;
@@ -1997,7 +2013,7 @@ function meErr(e){if(e.code==="SESSION_EXPIRED"){sessionGone();return}
 async function drawLed(){const me=ACC.me||{},box=$("#meLedBox");box.hidden=!(me.is_leader||me.is_admin);if(box.hidden)return;
   try{const G=await rpc("leader_groups",{p_token:ACC.tok});$("#meLed").innerHTML=G.length?G.map(g=>`<div class="megrp"><b></b><span class="hint">${g.members} 人 · 邀请码 <b class="pw">${esc(g.invite_code||"")}</b></span></div>`).join("")
     :`<p class="hint">还没有带领小组。在带领者后台可以新建小组。</p>`;$("#meLed").querySelectorAll(".megrp > b").forEach((el,i)=>el.textContent=G[i].name)}catch(e){$("#meLed").innerHTML=`<p class="hint">暂时读不到，请稍后再试。</p>`}}
-async function openMe(){if(!ACC.tok){showLogin();return}show("me");meMsg("");drawMe();drawLed();await accSync();if(!$("#me").hidden){drawMe();drawLed()}}
+async function openMe(){if(!ACC.tok){showLogin();return}show("me");METAB=(ACC.me||{}).pw_is_initial?"pw":"info";meMsg("");drawMe();drawLed();await accSync();if(!$("#me").hidden){drawMe();drawLed()}}
 $("#meBack").onclick=()=>{show("home");renderHome()};
 $("#meLogout").onclick=()=>accLogout();
 $("#meSave").onclick=async()=>{const n=$("#meName").value.trim();if(!n||n.length>20){meMsg("显示名要 1–20 个字。",true);return}
@@ -2015,7 +2031,6 @@ async function accLogout(){const t=ACC.tok;await flushQ();try{await rpc("user_lo
   ACC.tok=null;ACC.name="";ACC.me=null;ACC.groups=[];accSave();resetLocal();drawAcc();show("home");renderHome();toast("已退出");showLogin()}
 /* 练习时长：页面在前台、最近 2 分钟内有操作才计时，每分钟上报一次 */
 let lastAct=Date.now(),actSec=0;["pointerdown","keydown","touchstart","wheel"].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
-const packZh=k=>k&&k.kind==="text"?k.key:packTitle(k);/* 记时间一律用中文包名，和带领者布置的包名一致 */
 const curAct=()=>SCR==="mem"?"map\t"+packZh(PACK):SCR==="test"?"test\t"+packZh(PACK):null;
 const mergeAct=()=>{for(const k in ACT)Q.a[k]=(Q.a[k]||0)+ACT[k];ACT={}};
 setInterval(()=>{if(!ACC.tok||document.visibilityState!=="visible"||Date.now()-lastAct>120000)return;actSec++;

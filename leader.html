@@ -409,7 +409,7 @@ function drawUsers(){const t=$("#usersTbl");if(!USERS.length){t.innerHTML=`<tbod
     <td>${esc(u.name)}${u.show_on_board?"":' <span class="hint">（总榜已隐藏）</span>'}</td><td class="pw">${esc(u.username)}</td><td>${esc(u.groups||"—")}</td><td>${u.stars}</td>
     <td>${u.is_admin?"主账号":u.is_leader?"带领者":"用户"}</td>
     <td class="ops"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap">${u.is_admin?"":`<button class="btn ghost small" data-op="lead">${u.is_leader?"取消带领者":"设为带领者"}</button>`}
-      ${has?`<select data-g style="width:auto">${opts(u)}</select><button class="btn ghost small" data-op="add">加进小组</button>${u.is_leader&&!u.is_admin?'<button class="btn ghost small" data-op="give">把小组交给他</button>':""}`:""}</div></td></tr>`).join("")+`</tbody>`;
+      ${has?`<select data-g style="width:150px">${opts(u)}</select><button class="btn ghost small" data-op="add">加进小组</button>${u.is_leader&&!u.is_admin?'<button class="btn ghost small" data-op="give">把小组交给他</button>':""}`:""}</div></td></tr>`).join("")+`</tbody>`;
   t.querySelectorAll("button[data-op]").forEach(b=>b.onclick=async()=>{const tr=b.closest("tr"),id=+tr.dataset.id,u=USERS.find(x=>x.id===id);let r;
     if(b.dataset.op==="lead"){if(u.is_leader&&!confirm(`取消 ${u.name} 的带领者资格？他带的小组会转给主账号。`))return;r=await SB.rpc("admin_set_leader",{p_user:id,p_on:!u.is_leader})}
     else if(!tr.querySelector("[data-g]").value){$("#appMsg").textContent="先选一个小组。";return}

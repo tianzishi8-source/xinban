@@ -46,15 +46,18 @@ async def main():
         await pg.click("#accBtn"); await pg.wait_for_timeout(1000)
         await pg.fill("#meName", "临时测试"); await pg.click("#meSave"); await pg.wait_for_timeout(1500)
         # 错误的邀请码
+        await pg.click('#meTabs [data-t="grp"]'); check(await pg.locator("#meName").is_hidden(), "“我的”页分页签：资料 / 小组 / 密码")
         await pg.fill("#meCode", "ZZZZZZ"); await pg.click("#meJoin"); await pg.wait_for_timeout(1500)
         check("邀请码" in (await pg.inner_text("#meMsg")), "错误的邀请码有提示")
         # 改密码 → 用新密码登录 → 改回
+        await pg.click('#meTabs [data-t="pw"]')
         await pg.fill("#mePwOld", P); await pg.fill("#mePwNew", "zz654321"); await pg.fill("#mePwNew2", "zz654321")
         await pg.click("#mePwGo"); await pg.wait_for_timeout(1500)
         await pg.click("#meLogout"); await pg.wait_for_timeout(1500)
         await pg.fill("#accUser", U); await pg.fill("#accPw", "zz654321"); await pg.click("#accGo"); await logged_in(pg)
         check("临时测试" in (await pg.inner_text("#accBtn")), "改密码后用新密码能登录")
         await pg.click("#accBtn"); await pg.wait_for_timeout(1000)
+        await pg.click('#meTabs [data-t="pw"]')
         await pg.fill("#mePwOld", "zz654321"); await pg.fill("#mePwNew", P); await pg.fill("#mePwNew2", P)
         await pg.click("#mePwGo"); await pg.wait_for_timeout(1500)
         check(await pg.is_checked("#meShow") is False, "总榜显示开关反映账号设置（临时账号已隐藏）")
