@@ -1732,7 +1732,7 @@ function localSecs(w){const want=w.mins_mode;let n=0;const add=(k,v)=>{const [m,
 function hwStates(){if(!ACC.tok||isAdmin())return [];return (TD.hw||[]).map(w=>{
   const lk=w.lv_pack&&w.lv_count?hwKey(w.lv_pack):null,mk=w.mins&&w.mins_pack?hwKey(w.mins_pack):null;let done=0,target=0;
   if(lk){const U=unitsOf(packList(lk));
-    if(w.lv_mode==="total"){done=U.filter(u=>MEM[u.key]).length;target=Math.min(w.lv_count,U.length)} /* 以前过的也算：数这个经文包里一共过了几关 */
+    if(w.lv_mode==="range"){const R=U.slice(w.lv_from-1,w.lv_to);done=R.filter(u=>MEM[u.key]).length;target=R.length} /* 指定第几关到第几关：这几关过了就算，不管什么时候过的 */
     else{const first=new Set([...(w.first_since||[]),...TD.first]);done=U.filter(u=>first.has(u.key)).length;
       target=Math.min(w.lv_count,U.filter(u=>!MEM[u.key]||first.has(u.key)).length)}}
   const secs=w.mins?(w.mins_done||0)+localSecs(w):0,lvOk=!lk||done>=target,minOk=!w.mins||secs>=w.mins*60;
@@ -1746,7 +1746,7 @@ function hwAllows(h,kind){if(kind==="all")return false;
   return false}
 function hwText(h){const w=h.w,parts=[];
   if(w.mins)parts.push(`${w.mins_pack?PN(w.mins_pack)+" ":""}${HW_MODE[w.mins_mode]}练 ${w.mins} 分钟（${Math.min(w.mins,Math.floor(h.secs/60))}/${w.mins}）`);
-  if(h.lk)parts.push(h.w.lv_mode==="total"?`${h.title}一共过 ${h.target} 关（${h.done}/${h.target}）`:`${h.title}过 ${h.target} 个新关卡（${h.done}/${h.target}）`);
+  if(h.lk)parts.push(h.w.lv_mode==="range"?`${h.title}第 ${h.w.lv_from}–${h.w.lv_to} 关（${h.done}/${h.target}）`:`${h.title}过 ${h.target} 个新关卡（${h.done}/${h.target}）`);
   return parts.join(" · ")}
 function hwWhen(h){return h.w.sched==="daily"?"每天":h.daysLeft>0?`还剩 ${h.daysLeft} 天`:"今天截止"}
 async function hwGo(h){const w=h.w;if(h.lk&&!h.lvOk){setPack(h.lk);renderHome();if(await needEn(LIB))goMap();return}

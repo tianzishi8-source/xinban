@@ -218,8 +218,10 @@ td.verses{white-space:normal;min-width:240px;max-width:420px}
                 算<select id="hwMinMode"><option value="both">闯关和测验都算</option><option value="map">只算闯关</option><option value="test">只算测验</option></select></div>
               <p class="hint">经文包不填就是不限：组员在任何经文包里练都算。</p></fieldset>
             <fieldset><legend><label><input type="checkbox" id="hwUseLv"> 过关</label></legend>
-              <div class="row">在<input id="hwLvPack" list="hwList" placeholder="选一个经文包" maxlength="40" style="width:170px">里过<input id="hwLv" type="number" min="1" max="200" inputmode="numeric" style="width:70px">关，<select id="hwLvMode" style="width:auto"><option value="new">只算新过的关卡</option><option value="total">以前过的也算（累计）</option></select></div>
-              <p class="hint">“只算新过的”：从布置作业起新过的关卡才算。“以前过的也算”：这个经文包里一共过了几关就算几关，适合检查以前布置过的内容做完没有。没完成前，组员只能在这个经文包里闯关和测验。</p></fieldset>
+              <div class="row">在<input id="hwLvPack" list="hwList" placeholder="选一个经文包" maxlength="40" style="width:170px">里，<select id="hwLvMode" style="width:auto"><option value="new">每次新过几关</option><option value="range">指定第几关到第几关</option></select></div>
+              <div class="row" id="hwLvNewRow">过<input id="hwLv" type="number" min="1" max="200" inputmode="numeric" style="width:70px">个新关卡</div>
+              <div class="row" id="hwLvRangeRow" hidden>第<input id="hwLvFrom" type="number" min="1" max="500" inputmode="numeric" style="width:70px">关 到 第<input id="hwLvTo" type="number" min="1" max="500" inputmode="numeric" style="width:70px">关（关卡编号就是闯关地图上的“第几关”）</div>
+              <p class="hint">“每次新过几关”：从布置作业起新过的关卡才算，适合每天过几关。“指定第几关到第几关”：这几关过了就算完成，以前过的也算，适合固定范围的作业。没完成前，组员只能在这个经文包里闯关和测验。</p></fieldset>
             <fieldset><legend>时间</legend>
               <div class="row"><label class="rad"><input type="radio" name="hwSched" value="daily" checked> 每天</label>
                 <label class="rad"><input type="radio" name="hwSched" value="today"> 只限今天</label>
@@ -371,29 +373,32 @@ function drawCode(){const c=CLASSES.find(x=>x.id===CID)||{};$("#gName").textCont
 let HW={};
 const MODE_TXT={both:"闯关或测验",map:"闯关",test:"测验"};
 function hwDesc(h){if(!h)return "";const p=[];if(h.mins)p.push(`${h.mins_pack?h.mins_pack+" ":""}${MODE_TXT[h.mins_mode]}练 ${h.mins} 分钟`);
-  if(h.lv_count)p.push(h.lv_mode==="total"?`${h.lv_pack}一共过 ${h.lv_count} 关`:`${h.lv_pack}过 ${h.lv_count} 个新关卡`);
+  if(h.lv_count)p.push(h.lv_mode==="range"?`${h.lv_pack}第 ${h.lv_from}–${h.lv_to} 关`:`${h.lv_pack}过 ${h.lv_count} 个新关卡`);
   return p.join("，")+"（"+(h.sched==="daily"?"每天":h.sched==="today"?`只限 ${h.start_day}`:`截止到 ${h.end_day}`)+"）"}
 function drawHwForm(){const h=HW[CID]||null;$("#hwMsg").textContent="";
   $("#hwNow").textContent=h?`现在的作业：${hwDesc(h)}`:"现在没有作业。";$("#hwClear").hidden=!h;
   $("#hwUseMin").checked=!!(h&&h.mins);$("#hwMin").value=h&&h.mins||"";$("#hwMinPack").value=h&&h.mins_pack||"";$("#hwMinMode").value=h&&h.mins_mode||"both";
-  $("#hwUseLv").checked=!!(h&&h.lv_count);$("#hwLvPack").value=h&&h.lv_pack||"";$("#hwLv").value=h&&h.lv_count||"";$("#hwLvMode").value=h&&h.lv_mode||"new";
+  $("#hwUseLv").checked=!!(h&&h.lv_count);$("#hwLvPack").value=h&&h.lv_pack||"";$("#hwLvMode").value=h&&h.lv_mode||"new";const rg=$("#hwLvMode").value==="range";$("#hwLv").value=!rg&&h&&h.lv_count||"";$("#hwLvFrom").value=rg&&h.lv_from||"";$("#hwLvTo").value=rg&&h.lv_to||"";hwLvRows();
   const sc=h?h.sched:"daily";document.querySelectorAll('input[name="hwSched"]').forEach(r=>r.checked=r.value===sc);$("#hwEnd").value=h&&h.sched==="until"?h.end_day:"";
   $("#hwEnd").min=ymd(new Date())}
 function loadHw(){HW={};CLASSES.forEach(r=>HW[r.id]=r.hw||null);drawHwForm()}
 ["#hwMin","#hwMinPack","#hwMinMode"].forEach(x=>$(x).addEventListener("input",()=>$("#hwUseMin").checked=true));
-["#hwLvPack","#hwLv","#hwLvMode"].forEach(x=>$(x).addEventListener("input",()=>$("#hwUseLv").checked=true));
+["#hwLvPack","#hwLv","#hwLvMode","#hwLvFrom","#hwLvTo"].forEach(x=>$(x).addEventListener("input",()=>$("#hwUseLv").checked=true));
+function hwLvRows(){const rg=$("#hwLvMode").value==="range";$("#hwLvNewRow").hidden=rg;$("#hwLvRangeRow").hidden=!rg}$("#hwLvMode").addEventListener("change",hwLvRows);
 $("#hwEnd").addEventListener("input",()=>document.querySelector('input[name="hwSched"][value="until"]').checked=true);
 $("#hwForm").onsubmit=async e=>{e.preventDefault();const m=$("#hwMsg");m.className="msg err";
   const useMin=$("#hwUseMin").checked,useLv=$("#hwUseLv").checked,mins=Math.round(+$("#hwMin").value||0),lv=Math.round(+$("#hwLv").value||0),
     lvPack=$("#hwLvPack").value.trim(),sched=(document.querySelector('input[name="hwSched"]:checked')||{}).value||"daily",end=$("#hwEnd").value;
   if(!useMin&&!useLv){m.textContent="至少勾选一项要求：练习时长或过关。";return}
   if(useMin&&!(mins>=1&&mins<=600)){m.textContent="练习时长填 1–600 分钟。";return}
-  if(useLv&&(!lvPack||!(lv>=1&&lv<=200))){m.textContent="过关要选经文包，并填 1–200 个关卡。";return}
+  const rg=$("#hwLvMode").value==="range",lf=Math.round(+$("#hwLvFrom").value||0),lt=Math.round(+$("#hwLvTo").value||0);
+  if(useLv&&rg&&(!lvPack||!(lf>=1&&lt>=lf&&lt<=500&&lt-lf<200))){m.textContent="指定关卡要选经文包，并填从第几关到第几关（最多 200 关）。";return}
+  if(useLv&&!rg&&(!lvPack||!(lv>=1&&lv<=200))){m.textContent="过关要选经文包，并填 1–200 个关卡。";return}
   const inList=v=>[...$("#hwList").options].some(o=>o.value===v),minPack=$("#hwMinPack").value.trim();
   if((useMin&&minPack&&!inList(minPack))||(useLv&&!inList(lvPack))){m.textContent="经文包请从列表里选（名称要一字不差，组员那边才认得）。";return}
   if(sched==="until"&&!end){m.textContent="请选截止日期。";return}
   const {data,error}=await SB.rpc("leader_set_homework",{p_group:CID,p_mins:useMin?mins:null,p_mins_pack:useMin?$("#hwMinPack").value.trim()||null:null,p_mins_mode:$("#hwMinMode").value,
-    p_lv_pack:useLv?lvPack:null,p_lv_count:useLv?lv:null,p_sched:sched,p_end_day:sched==="until"?end:null,p_lv_mode:$("#hwLvMode").value});
+    p_lv_pack:useLv?lvPack:null,p_lv_count:useLv&&!rg?lv:null,p_sched:sched,p_end_day:sched==="until"?end:null,p_lv_mode:useLv?$("#hwLvMode").value:"new",p_lv_from:useLv&&rg?lf:null,p_lv_to:useLv&&rg?lt:null});
   if(error){m.textContent=errText(error);return}
   HW[CID]=data;const c=CLASSES.find(x=>x.id===CID);if(c)c.hw=data;drawHwForm();m.className="msg ok";m.textContent="作业已保存，组员下次打开就会看到。"};
 $("#hwClear").onclick=async()=>{if(!confirm("取消这个小组的作业？组员那边会马上解锁。"))return;
@@ -627,7 +632,7 @@ const TOURS={
     {el:"#acctCard",t:"全组账号和密码",d:"组员的登录名和初始密码都在这里。组员忘了密码，在他那一行点“重置密码”，把新密码告诉他。"},
     {el:"#copyAll",t:"复制 / 打印",d:"一键复制全组账号发到群里，或者打印出来发给组员。"}],
   set:[{v:"set",el:"#hwForm fieldset:nth-of-type(1)",t:"练习时长",d:"要求组员至少练几分钟。可以限定某个经文包，也可以选只算闯关、只算测验或都算。"},
-    {el:"#hwForm fieldset:nth-of-type(2)",t:"过关",d:"要求组员在某个经文包里过几关。可以只算新过的，也可以把以前过的也算上（适合检查以前的作业）。经文包要从列表里选。"},
+    {el:"#hwForm fieldset:nth-of-type(2)",t:"过关",d:"要求组员在某个经文包里过关：可以每次新过几关，也可以指定第几关到第几关（以前过的也算）。经文包要从列表里选。"},
     {el:"#hwForm fieldset:nth-of-type(3)",t:"时间",d:"每天：每天都要做一次。只限今天：明天就没有了。截止到某天：截止前累计完成就行，组员那边显示还剩几天。"},
     {el:"#hwForm button[type=submit]",t:"保存或取消",d:"点“保存作业”就生效。组员完成作业前，对战和词汇会锁住。不想要了就点“取消作业”。"}],
   check:[{v:"hw",el:"#hwView .daynav",t:"选日期",d:"默认看今天，左右箭头看前一天、后一天。"},

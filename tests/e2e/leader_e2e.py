@@ -79,13 +79,20 @@ async def main():
         await pg.fill("#hwMinPack", "")
         await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(500)
         sh = [c for c in calls if c[0] == "leader_set_homework"]
-        check(bool(sh) and sh[-1][1] == {"p_token": "T", "p_group": 1, "p_mins": 20, "p_mins_pack": None, "p_mins_mode": "test", "p_lv_pack": None, "p_lv_count": None, "p_sched": "until", "p_end_day": "2026-12-06", "p_lv_mode": "new"},
+        check(bool(sh) and sh[-1][1] == {"p_token": "T", "p_group": 1, "p_mins": 20, "p_mins_pack": None, "p_mins_mode": "test", "p_lv_pack": None, "p_lv_count": None, "p_sched": "until", "p_end_day": "2026-12-06", "p_lv_mode": "new", "p_lv_from": None, "p_lv_to": None},
               f"布置作业：只算测验 20 分钟，不限经文包，截止 12/6 {sh[-1][1] if sh else None}")
         check("截止到 2026-12-06" in await pg.inner_text("#hwNow") and await pg.locator("#hwClear").is_visible(), "保存后显示现在的作业")
-        await pg.fill("#hwLvPack", "福音的定义"); await pg.fill("#hwLv", "10"); await pg.select_option("#hwLvMode", "total"); await pg.click("#hwUseMin")
+        await pg.fill("#hwLvPack", "福音的定义"); await pg.select_option("#hwLvMode", "range")
+        check(await pg.locator("#hwLvRangeRow").is_visible() and await pg.locator("#hwLvNewRow").is_hidden(), "选“指定第几关到第几关”时显示起止关卡")
+        await pg.fill("#hwLvFrom", "1"); await pg.fill("#hwLvTo", "10"); await pg.click("#hwUseMin")
         await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(500)
         sh = [c for c in calls if c[0] == "leader_set_homework"]
-        check(sh[-1][1].get("p_lv_mode") == "total" and sh[-1][1].get("p_lv_pack") == "福音的定义" and sh[-1][1].get("p_mins") is None, f"过关作业可选“以前过的也算” {sh[-1][1]}")
+        a1 = sh[-1][1]
+        check(a1.get("p_lv_mode") == "range" and a1.get("p_lv_from") == 1 and a1.get("p_lv_to") == 10 and a1.get("p_lv_count") is None and a1.get("p_lv_pack") == "福音的定义" and a1.get("p_mins") is None, f"布置“福音的定义第 1–10 关” {a1}")
+        await pg.select_option("#hwLvMode", "range"); await pg.fill("#hwLvPack", "福音的定义"); await pg.fill("#hwLvFrom", "8"); await pg.fill("#hwLvTo", "3"); n0 = len(calls)
+        await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(300)
+        check(len([c for c in calls[n0:] if c[0] == "leader_set_homework"]) == 0 and "第几关到第几关" in await pg.inner_text("#hwMsg"), "起止关卡填反了不保存")
+        await pg.select_option("#hwLvMode", "new"); await pg.click("#hwUseLv")
         await pg.click("#hwClear"); await pg.wait_for_timeout(400)
         check(any(c[0] == "leader_clear_homework" and c[1] == {"p_token": "T", "p_group": 1} for c in calls) and "现在没有作业" in await pg.inner_text("#hwNow"), "可以取消作业")
         await pg.click("#vHw"); await pg.wait_for_timeout(300)
