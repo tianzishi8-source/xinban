@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { db, rpc, one } from "./harness.mjs";
-const MIGS = ["migrations_2026-11-28_users_groups.sql", "migrations_2026-11-28b_security_fix.sql", "migrations_2026-11-29_leader_summary.sql", "migrations_2026-11-29_homework.sql", "migrations_2026-11-30_duel.sql"];
+const MIGS = ["migrations_2026-11-28_users_groups.sql", "migrations_2026-11-28b_security_fix.sql", "migrations_2026-11-29_leader_summary.sql", "migrations_2026-11-29_homework.sql", "migrations_2026-11-30_duel.sql", "migrations_2026-11-30b_duel10.sql"];
 const Q = { type: "填空", html: "神爱<span>？</span>人", opts: ["世", "万", "众", "罪"] };
 async function room(mode = "play", target = 7) {
   const pg = await db({ migrate: MIGS });
@@ -40,12 +40,14 @@ test("加入：房间码不对、昵称为空、过期都报错；登录用户�
   await assert.rejects(join(pg, code, "小红"), /NO_ROOM/);
 });
 
-test("每营最多 8 人；换营要对面有空位", async () => {
+test("每营最多 10 人；换营要对面有空位", async () => {
   const { pg, h, code } = await room("screen");
-  for (let i = 0; i < 16; i++) await join(pg, code, "人" + i);
+  for (let i = 0; i < 20; i++) await join(pg, code, "人" + i);
   await assert.rejects(join(pg, code, "多余"), /ROOM_FULL/);
   const s = await state(pg, code, h.seat);
-  const a = s.players.filter(p => p.team === "a").length; assert.equal(a, 8);
+  const a = s.players.filter(p => p.team === "a").length; assert.equal(a, 10);
+  const pa = s.players.find(p => p.team === "a"), seat = (await one(pg, `select seat from public.duel_players where id=${pa.id}`)).seat;
+  await assert.rejects(rpc(pg, "duel_team", { p_code: code, p_seat: seat, p_team: "b" }), /ROOM_FULL/);
 });
 
 test("开始：两营都要有人；只有房主能开始、出题", async () => {

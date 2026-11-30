@@ -2360,7 +2360,7 @@ const mpSave=()=>store.set("xb-mp",MP);
 function mpSafe(h){const t=document.createElement("template");t.innerHTML=h||"";const out=document.createElement("div");
   (function walk(src,dst){for(const n of [...src.childNodes]){if(n.nodeType===3)dst.appendChild(document.createTextNode(n.textContent));
     else if(n.nodeType===1){if(n.tagName==="SPAN"&&/^(gap|dim)$/.test(n.className)){const x=document.createElement("span");x.className=n.className;walk(n,x);dst.appendChild(x)}else walk(n,dst)}}})(t.content,out);return out.innerHTML}
-const mpErr=e=>({NO_ROOM:"房间码不对，或者房间已经结束了。",ROOM_FULL:"房间满了（每营最多 8 人）。",BAD_NAME:"请输入昵称。",NEED_PLAYERS:"两个营都要至少有一个人才能开始。",NOT_HOST:"只有开房间的人能操作。"}[e.code]||"连不上网络，请稍后再试。");
+const mpErr=e=>({NO_ROOM:"房间码不对，或者房间已经结束了。",ROOM_FULL:"房间满了（每营最多 10 人）。",BAD_NAME:"请输入昵称。",NEED_PLAYERS:"两个营都要至少有一个人才能开始。",NOT_HOST:"只有开房间的人能操作。"}[e.code]||"连不上网络，请稍后再试。");
 function mpForm(kind){show("mp");MP=null;MPS=null;MPK="";const box=$("#mpBox"),logged=!!ACC.tok;
   box.innerHTML=kind==="new"?`<div class="panel"><h2>开房间</h2><div class="mpform">
       <label class="rad"><input type="radio" name="mpMode" value="play" checked><span>我也一起玩<small>两个人各用自己的手机比，或者开房间的人也答题。</small></span></label>
@@ -2399,7 +2399,7 @@ async function mpHost(){const s=MPS;if(!s||!s.host||s.status!=="play"||MPnext)re
 function mpRender(){const s=MPS,box=$("#mpBox");if(!s||!MP)return;
   const me=s.players.find(p=>p.me),pl=t=>s.players.filter(p=>p.team===t),TN={a:"蓝营",b:"橙营"};
   if(s.status==="wait"){const k="w"+JSON.stringify(s.players);if(k===MPK)return;MPK=k;
-    const col=t=>`<div class="mpteam ${t}"><h4>${TN[t]} · ${pl(t).length}/8</h4>${pl(t).map(p=>`<div class="mpname${p.me?" me":""}">${esc(p.name)}${p.me?"（我）":""}</div>`).join("")||'<p class="hint">还没有人</p>'}${me&&me.team!==t?`<button class="chip" type="button" data-team="${t}">换到${TN[t]}</button>`:""}</div>`;
+    const col=t=>`<div class="mpteam ${t}"><h4>${TN[t]} · ${pl(t).length}/10</h4>${pl(t).map(p=>`<div class="mpname${p.me?" me":""}">${esc(p.name)}${p.me?"（我）":""}</div>`).join("")||'<p class="hint">还没有人</p>'}${me&&me.team!==t?`<button class="chip" type="button" data-team="${t}">换到${TN[t]}</button>`:""}</div>`;
     box.innerHTML=`<div class="panel"><p class="hint">房间码</p><div class="mpcode">${s.code}</div>
       <p class="hint">其他人在“对战 → 加入房间”输入这 4 位数字。先到 ${s.target} 分的营获胜。</p>
       <div class="mpteams">${col("a")}${col("b")}</div>

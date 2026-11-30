@@ -2,7 +2,7 @@
 // 用法：node supabase/tests/duel_server.mjs 8790     额外：GET /__ans?code=1234 返回这题的正确答案（测试用）
 import { createServer } from "node:http";
 import { db, rpc, one } from "./harness.mjs";
-const pg = await db({ migrate: ["migrations_2026-11-28_users_groups.sql", "migrations_2026-11-28b_security_fix.sql", "migrations_2026-11-29_leader_summary.sql", "migrations_2026-11-29_homework.sql", "migrations_2026-11-30_duel.sql"] });
+const pg = await db({ migrate: ["migrations_2026-11-28_users_groups.sql", "migrations_2026-11-28b_security_fix.sql", "migrations_2026-11-29_leader_summary.sql", "migrations_2026-11-29_homework.sql", "migrations_2026-11-30_duel.sql", "migrations_2026-11-30b_duel10.sql"] });
 const H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Content-Type": "application/json" };
 createServer(async (req, res) => {
   if (req.method === "OPTIONS") { res.writeHead(204, H); return res.end(); }
