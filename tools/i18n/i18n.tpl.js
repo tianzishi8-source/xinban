@@ -1,5 +1,5 @@
 /* 界面中英切换（游戏页和带领者后台共用）。
-   语言跟着经文版本走：localStorage 的 xb-lang 是 "en" 时，把页面上的中文界面文字换成英文；
+   界面语言单独设置（右上角 CN/EN）：localStorage 的 xb-ui 是 "en" 时，把页面上的中文界面文字换成英文；
    之后新出现的文字（提示、弹窗内容、成绩等）也会自动换。切回中文时还原。
    经文、用户名字、输入框里的内容不翻译。词表由 tools 从页面里自动找出中文后翻译生成。 */
 (function(){
@@ -8,7 +8,7 @@ var D=__DICT__;
 var P=__PATS__.map(function(p){return [new RegExp(p[0]),p[1]]});
 var CJK=/[㐀-鿿]/,SKIP="script,style,textarea,input,[data-noi18n],.opt,button.tile,span.tile,.vbig,.readit,#rvVerse,#mVerse,.qtext,.wbody";
 var ON=false,T=new WeakMap(),A=new WeakMap(),ATTRS=["placeholder","title","aria-label"];
-function lang(){try{return JSON.parse(localStorage.getItem("xb-lang"))==="en"?"en":"zh"}catch(e){return "zh"}}
+function lang(){try{return JSON.parse(localStorage.getItem("xb-ui"))==="en"?"en":"zh"}catch(e){return "zh"}}
 function word(s){var v=D[s];return v===undefined?s:v}
 function base(c){var e=D[c];if(e!==undefined)return e;for(var i=0;i<P.length;i++){var r=c.match(P[i][0]);if(r)return P[i][1].replace(/\{(\d+)\}/g,function(_,n){return word(r[+n+1])})}return null}
 /* 整段找不到时，按句号切开，从左到右尽量拼最长的能翻的几句 */

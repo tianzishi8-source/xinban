@@ -778,6 +778,11 @@ body[data-screen="board"] #skyfx,body[data-screen="import"] #skyfx,body[data-scr
 /* 英文版 */
 .langsw{display:flex;gap:6px;align-self:center;margin:0 auto 4px;background:rgba(255,250,240,.78);border:1px solid rgba(150,105,45,.18);padding:4px;border-radius:14px;box-shadow:0 6px 18px -12px rgba(90,60,30,.5);backdrop-filter:blur(6px)}
 .langsw button{border:0;background:transparent;border-radius:10px;padding:6px 18px;display:flex;flex-direction:column;align-items:center;line-height:1.2;color:#7a6650;cursor:pointer;font:inherit}
+.lslab{align-self:center;font-size:12px;color:#8a7458;padding:0 4px 0 8px;writing-mode:horizontal-tb}
+.uisw{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,250,240,.9);border:1px solid rgba(150,105,45,.22);gap:2px}
+@media (max-width:760px){.top{position:relative}.top .uisw{position:absolute;top:14px;right:14px}}
+.uisw button{border:0;background:transparent;font:800 12px/1 var(--f-body);letter-spacing:.06em;color:#8a7458;padding:7px 10px;border-radius:999px;cursor:pointer}
+.uisw button[aria-pressed="true"]{background:linear-gradient(180deg,#eab468,#c4823a);color:#fff;box-shadow:0 2px 0 #8a5520}
 .langsw button b{font-size:15px}.langsw button small{font-size:11px;opacity:.8}
 .langsw button[aria-pressed="true"]{background:linear-gradient(180deg,#eab468,#c4823a);color:#fff;box-shadow:0 2px 0 #8a5520}
 body[data-lang="en"] .vbig,body[data-lang="en"] .qtext,body[data-lang="en"] .readit,body[data-lang="en"] .vrow .txt{font-family:Georgia,"Times New Roman","Noto Serif SC",serif;word-break:normal;overflow-wrap:break-word;hyphens:none}
@@ -937,12 +942,13 @@ body.dshake main{animation:dshake .28s}
       <label class="nameBox" for="nick">游客<input id="nick" maxlength="12" placeholder="起个名字"></label>
       <button class="chip acc" id="accBtn" type="button">登录</button><a class="chip" id="goLead" href="leader.html" hidden>带领者后台</a><button class="chip" id="soundBtn" aria-label="声音">🔊</button><button class="chip inst" id="instBtn" type="button" hidden>📲 添加到桌面</button>
       <button class="chip" id="homeBtn" hidden>回到首页</button>
+      <div class="uisw" id="uiSw" role="group" aria-label="界面语言" data-noi18n><button type="button" data-u="zh">CN</button><button type="button" data-u="en">EN</button></div>
     </div>
   </div>
 
   <section class="screen" id="home">
     <div class="story"><span><b class="o">戴在额上为经文</b>　申6:8</span><span>➜</span><span><b class="n">写在心版上</b>　林后3:3</span></div>
-    <div class="langsw" id="langSw" role="group" aria-label="圣经版本"><button data-l="zh"><b>中文</b><small>和合本</small></button><button data-l="en"><b>English</b><small>ESV</small></button></div>
+    <div class="langsw" id="langSw" role="group" aria-label="经文版本"><span class="lslab">经文版本</span><button data-l="zh"><b>和合本</b><small>CUV · 中文</small></button><button data-l="en"><b>ESV</b><small>English</small></button></div>
     <div class="panel">
       <div class="row" style="justify-content:space-between;align-items:center"><div><h2>经文包：<span id="packName"></span></h2><span class="hint" id="packCount"></span></div><button class="btn alt" id="packToggle" style="padding:8px 16px;font-size:14px">换经文包</button></div>
       <div class="tabsw" id="packTabs" hidden><button data-k="book">书卷</button><button data-k="lesson">课程</button><button data-k="text">祷文·信经·福音</button><button data-k="search">搜索</button></div>
@@ -1276,7 +1282,7 @@ async function ensureEn(list){if(!EN())return true;const need=uniq(list.filter(v
   catch(e){toast("英文经文载入失败，请检查网络后再试");return false}
   finally{$("#enLoad").hidden=true}}
 const needEn=async list=>{if(!EN())return true;if(enLoading)await enLoading;enLoading=ensureEn(list);const ok=await enLoading;enLoading=null;return ok};
-function setLang(l){if(l===LANG)return;LANG=l;store.set("xb-lang",l);if(window.XB_I18N)XB_I18N.set(l);document.body.dataset.lang=l;GKEYS=null;buildAll();
+function setLang(l){if(l===LANG)return;LANG=l;store.set("xb-lang",l);document.body.dataset.lang=l;GKEYS=null;buildAll();
   if(!setPack(PACK)||!LIB.length)setPack({kind:"book",key:"约翰福音"});renderHome();if(EN())needEn(LIB).then(()=>renderHome())}
 
 /* ===== 主祷文、使徒信经：按行逐级闯关 ===== */
@@ -2438,7 +2444,8 @@ if(MP)rpc("duel_state",{p_code:MP.code,p_seat:MP.seat}).then(s=>{if(s.status!=="
 
 /* ===== 功能介绍和功能导航（普通用户）：第一次进首页自动走一遍；首页“功能介绍”可以随时看、点“带我走一遍”指给你看 ===== */
 const UTOURS={
-  start:[{s:"home",el:"#langSw",t:"中文 / English",d:"切换和合本或 ESV 英文经文，背哪种语言都可以。"},
+  start:[{s:"home",el:"#uiSw",t:"CN / EN",d:"切换界面语言（中文或英文）。界面语言和经文版本分开设置。"},
+    {s:"home",el:"#langSw",t:"经文版本",d:"选和合本或 ESV 英文经文。中文界面也可以背 ESV。"},
     {s:"home",el:"#packToggle",t:"经文包",d:"按书卷、精选或《基督里的新生命》课程分好的经文包。点“换经文包”选你想背的。"},
     {s:"home",el:"#goMem",t:"闯关",d:"一关一关地读、填空、默写，把经文刻在心版上。过关得星星，错得越少星星越多。"},
     {s:"home",el:"#goTest",t:"测试",d:"60 秒快问快答，看看已经背过的经文记住了多少。"},
@@ -2448,7 +2455,7 @@ const UTOURS={
     {s:"home",el:"#accBtn",t:"登录和“我的”",d:"登录后进度会保存在云端，换手机也不丢。点你的名字进入“我的”，可以改资料、输入邀请码加入小组、改密码。"},
     {s:"home",el:"#goHelp",t:"功能介绍",d:"以后随时点这里，看每个功能怎么用。"}],
   pack:[{s:"home",el:"#packToggle",t:"换经文包",d:"点“换经文包”，可以按书卷、精选或课程挑选要背的经文。闯关、测试、对战都用你选的经文包。"},
-    {s:"home",el:"#langSw",t:"中文 / English",d:"切换和合本或 ESV，测验最高分按语言分开记。"}],
+    {s:"home",el:"#langSw",t:"经文版本",d:"切换和合本或 ESV，测验最高分按版本分开记。"},{s:"home",el:"#uiSw",t:"CN / EN",d:"右上角切换界面语言，和经文版本互不影响。"}],
   mem:[{s:"home",el:"#goMem",t:"闯关",d:"进去是一张关卡地图。每一关先读，再填空，最后默写。过关得星星；每天第一次进来会先温习几题，答错的经文要补过才能开新关。"}],
   test:[{s:"home",el:"#goTest",t:"测试",d:"60 秒内答尽量多的题，连对有加分。只出你已经过关的经文，考完会记下最高分。"}],
   duel:[{s:"home",el:"#goDuel",t:"对战",d:"点进去选玩法。"},{s:"duelPick",el:"#dQuiz",t:"同台抢答",d:"两个人共用一台平板或电脑，左边蓝营、右边橙营，谁先答对谁得分，先到 7 分获胜。"},
@@ -2487,6 +2494,10 @@ $("#uHelpClose").onclick=()=>$("#uHelp").hidden=true;$("#uHelp").onclick=e=>{if(
 /* 第一次进首页：登录框关掉以后自动走一遍 */
 const uFirst=setInterval(()=>{if(store.get("xb-utour",0)){clearInterval(uFirst);return}
   if(SCR==="home"&&!$("#home").hidden&&$("#accBox").hidden&&$("#uHelp").hidden&&!UT){clearInterval(uFirst);setTimeout(()=>{if(SCR==="home"&&$("#accBox").hidden&&!UT)uTour("start")},400)}},800);
+
+/* 界面语言 CN / EN（和经文版本分开：中文界面也可以背 ESV） */
+function drawUiSw(){const en=store.get("xb-ui","zh")==="en";document.querySelectorAll("#uiSw button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.u==="en")===en))}
+document.querySelectorAll("#uiSw button").forEach(b=>b.onclick=()=>{store.set("xb-ui",b.dataset.u);if(window.XB_I18N)XB_I18N.set(b.dataset.u);drawUiSw()});drawUiSw();
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 /* 离线提示（只提示一次）：微信里离线缓存不可靠；iPhone 的 Safari 添加到主屏幕才能长期离线 */
 (()=>{const ua=navigator.userAgent,wx=/MicroMessenger/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua),solo=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
