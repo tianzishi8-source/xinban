@@ -5,8 +5,8 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 URL = "file://" + os.path.join(ROOT, "leader.html")
 import glob
-SQL = "".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(ROOT, "supabase/migrations_2026-11-2[89]*.sql"))))
-SIGS = {m[1]: set(re.findall(r"(p_\w+)", m[2])) for m in re.finditer(r"function public\.(\w+)\((.*?)\)\s*(?:returns|\n)", SQL, re.S)}
+SQL = "".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(ROOT, "supabase/migrations_2026-11-2[89]*.sql")) + glob.glob(os.path.join(ROOT, "supabase/migrations_2026-11-3*.sql")) + glob.glob(os.path.join(ROOT, "supabase/migrations_2026-12-*.sql"))))
+SIGS = {m[1]: set(re.findall(r"(p_\w+)", m[2])) for m in re.finditer(r"create (?:or replace )?function public\.(\w+)\((.*?)\)\s*(?:returns|\n)", SQL, re.S)}
 fails = []
 def check(c, msg):
     print(("ok   " if c else "FAIL ") + msg)
@@ -79,9 +79,13 @@ async def main():
         await pg.fill("#hwMinPack", "")
         await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(500)
         sh = [c for c in calls if c[0] == "leader_set_homework"]
-        check(bool(sh) and sh[-1][1] == {"p_token": "T", "p_group": 1, "p_mins": 20, "p_mins_pack": None, "p_mins_mode": "test", "p_lv_pack": None, "p_lv_count": None, "p_sched": "until", "p_end_day": "2026-12-06"},
+        check(bool(sh) and sh[-1][1] == {"p_token": "T", "p_group": 1, "p_mins": 20, "p_mins_pack": None, "p_mins_mode": "test", "p_lv_pack": None, "p_lv_count": None, "p_sched": "until", "p_end_day": "2026-12-06", "p_lv_mode": "new"},
               f"布置作业：只算测验 20 分钟，不限经文包，截止 12/6 {sh[-1][1] if sh else None}")
         check("截止到 2026-12-06" in await pg.inner_text("#hwNow") and await pg.locator("#hwClear").is_visible(), "保存后显示现在的作业")
+        await pg.fill("#hwLvPack", "福音的定义"); await pg.fill("#hwLv", "10"); await pg.select_option("#hwLvMode", "total"); await pg.click("#hwUseMin")
+        await pg.click("#hwForm button[type=submit]"); await pg.wait_for_timeout(500)
+        sh = [c for c in calls if c[0] == "leader_set_homework"]
+        check(sh[-1][1].get("p_lv_mode") == "total" and sh[-1][1].get("p_lv_pack") == "福音的定义" and sh[-1][1].get("p_mins") is None, f"过关作业可选“以前过的也算” {sh[-1][1]}")
         await pg.click("#hwClear"); await pg.wait_for_timeout(400)
         check(any(c[0] == "leader_clear_homework" and c[1] == {"p_token": "T", "p_group": 1} for c in calls) and "现在没有作业" in await pg.inner_text("#hwNow"), "可以取消作业")
         await pg.click("#vHw"); await pg.wait_for_timeout(300)

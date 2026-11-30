@@ -1731,8 +1731,10 @@ function localSecs(w){const want=w.mins_mode;let n=0;const add=(k,v)=>{const [m,
   for(const k in Q.a||{})add(k,Q.a[k]);for(const k in ACT)add(k,ACT[k]);for(const k in HWX)add(k,HWX[k]);return n}
 function hwStates(){if(!ACC.tok||isAdmin())return [];return (TD.hw||[]).map(w=>{
   const lk=w.lv_pack&&w.lv_count?hwKey(w.lv_pack):null,mk=w.mins&&w.mins_pack?hwKey(w.mins_pack):null;let done=0,target=0;
-  if(lk){const U=unitsOf(packList(lk)),first=new Set([...(w.first_since||[]),...TD.first]);done=U.filter(u=>first.has(u.key)).length;
-    target=Math.min(w.lv_count,U.filter(u=>!MEM[u.key]||first.has(u.key)).length)}
+  if(lk){const U=unitsOf(packList(lk));
+    if(w.lv_mode==="total"){done=U.filter(u=>MEM[u.key]).length;target=Math.min(w.lv_count,U.length)} /* 以前过的也算：数这个经文包里一共过了几关 */
+    else{const first=new Set([...(w.first_since||[]),...TD.first]);done=U.filter(u=>first.has(u.key)).length;
+      target=Math.min(w.lv_count,U.filter(u=>!MEM[u.key]||first.has(u.key)).length)}}
   const secs=w.mins?(w.mins_done||0)+localSecs(w):0,lvOk=!lk||done>=target,minOk=!w.mins||secs>=w.mins*60;
   if(!lk&&!w.mins)return null;
   return {w,lk,mk,group:w.group,raw:w.lv_pack,title:lk?packTitle(lk):"",done,target,secs,lvOk,minOk,ok:lvOk&&minOk,daysLeft:w.days_left}}).filter(Boolean)}
@@ -1744,7 +1746,7 @@ function hwAllows(h,kind){if(kind==="all")return false;
   return false}
 function hwText(h){const w=h.w,parts=[];
   if(w.mins)parts.push(`${w.mins_pack?PN(w.mins_pack)+" ":""}${HW_MODE[w.mins_mode]}练 ${w.mins} 分钟（${Math.min(w.mins,Math.floor(h.secs/60))}/${w.mins}）`);
-  if(h.lk)parts.push(`${h.title}过 ${h.target} 个新关卡（${h.done}/${h.target}）`);
+  if(h.lk)parts.push(h.w.lv_mode==="total"?`${h.title}一共过 ${h.target} 关（${h.done}/${h.target}）`:`${h.title}过 ${h.target} 个新关卡（${h.done}/${h.target}）`);
   return parts.join(" · ")}
 function hwWhen(h){return h.w.sched==="daily"?"每天":h.daysLeft>0?`还剩 ${h.daysLeft} 天`:"今天截止"}
 async function hwGo(h){const w=h.w;if(h.lk&&!h.lvOk){setPack(h.lk);renderHome();if(await needEn(LIB))goMap();return}
@@ -1754,7 +1756,7 @@ function hwBlock(kind){tdRoll();const h=hwState();if(!h||h.ok)return false;if(hw
   $("#hwGateD").textContent=`${hwText(h)}（${hwWhen(h)}）。先完成作业，其他功能才会打开。`;
   $("#hwGate").hidden=false;$("#hwGateX").onclick=()=>{$("#hwGate").hidden=true};
   $("#hwGateGo").onclick=async()=>{$("#hwGate").hidden=true;await hwGo(h)};return true}
-function drawHwBar(){const b=$("#hwBar");tdRoll();const h=hwState();if(!h){b.hidden=true;return}b.hidden=false;b.classList.toggle("done",h.ok);
+function drawHwBar(){const b=$("#hwBar");tdRoll();const h=hwState();if(!h){b.hidden=true;return}hwAutoReport();b.hidden=false;b.classList.toggle("done",h.ok);
   const fr=[];if(h.lk)fr.push(h.target?Math.min(1,h.done/h.target):1);if(h.w.mins)fr.push(Math.min(1,h.secs/(h.w.mins*60)));
   const pct=Math.round(fr.reduce((a,b)=>a+b,0)/fr.length*100);
   b.innerHTML=`<span class="t">${h.ok?"✓ 作业完成":"作业"}</span><span class="pb"><i style="width:${pct}%"></i></span><span class="n">${hwWhen(h)}</span>
@@ -1762,6 +1764,8 @@ function drawHwBar(){const b=$("#hwBar");tdRoll();const h=hwState();if(!h){b.hid
   b.querySelector(".sub").textContent=`${h.group}：${hwText(h)}。`+(h.ok?"完成了，其他功能都已打开。":"完成前，对战、词汇和其他经文包先锁住。");
   const L=hwStates();if(L.length>1){const ls=document.createElement("span");ls.className="sub hwlist";ls.textContent=L.map(x=>`${x.ok?"✓":"○"} ${x.group}`).join("　");b.appendChild(ls)}
   const g=$("#hwBarGo");if(g)g.onclick=()=>hwGo(h)}
+/* 打开首页时把过关进度报给带领者（同一天同样的数字只报一次），这样以前就做完的人也会显示完成 */
+let HWREP="";function hwAutoReport(){if(!ACC.tok)return;const L=hwStates().filter(h=>h.lk),k=TD.day+"|"+L.map(h=>h.raw+":"+h.done+"/"+h.target).join(",");if(!L.length||k===HWREP)return;HWREP=k;hwReport()}
 function hwReport(){if(!ACC.tok)return;for(const h of hwStates())if(h.lk)rpc("user_hw_report",{p_token:ACC.tok,p_pack:h.raw,p_new:h.done,p_target:h.target}).catch(()=>{})}
 const pendingHere=()=>isAdmin()?[]:UNITS.filter(u=>TD.pending.includes(u.key));
 

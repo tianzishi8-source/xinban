@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { db, rpc, one } from "./harness.mjs";
-const MIGS = ["migrations_2026-11-28_users_groups.sql", "migrations_2026-11-28b_security_fix.sql", "migrations_2026-11-29_leader_summary.sql", "migrations_2026-11-29_homework.sql"];
+const MIGS = ["migrations_2026-11-28_users_groups.sql", "migrations_2026-11-28b_security_fix.sql", "migrations_2026-11-29_leader_summary.sql", "migrations_2026-11-29_homework.sql", "migrations_2026-11-30c_hw_total.sql"];
 const login = async (pg, u, p = "123456") => (await rpc(pg, "user_login", { p_username: u, p_password: p })).token;
 async function setup() {
   const pg = await db({ migrate: MIGS });
@@ -98,4 +98,17 @@ test("作业检查：截止型过关按截止期内最近一次上报算；全�
   await set({ p_lv_pack: "约翰福音", p_lv_count: 2, p_sched: "daily" });
   await rpc(pg, "user_hw_report", { p_token: k1, p_pack: "约翰福音", p_new: 0, p_target: 0 });
   assert.equal((await day("km01")).done, true);
+});
+
+test("过关作业可选“以前过的也算”（累计）；默认只算新过的；旧的调用方式照样能用", async () => {
+  const { pg, adm, k1, set, g7 } = await setup();
+  await set({ p_lv_pack: "福音的定义", p_lv_count: 10, p_sched: "today" });
+  assert.equal((await rpc(pg, "user_today", { p_token: k1 })).hw[0].lv_mode, "new");
+  await set({ p_lv_pack: "福音的定义", p_lv_count: 10, p_sched: "today", p_lv_mode: "total" });
+  assert.equal((await rpc(pg, "user_today", { p_token: k1 })).hw[0].lv_mode, "total");
+  assert.equal((await rpc(pg, "leader_groups", { p_token: adm })).find(g => g.id === g7).hw.lv_mode, "total");
+  await assert.rejects(set({ p_lv_pack: "福音的定义", p_lv_count: 10, p_lv_mode: "bad" }), /BAD_INPUT/);
+  await rpc(pg, "user_hw_report", { p_token: k1, p_pack: "福音的定义", p_new: 10, p_target: 10 });
+  const d = (await one(pg, "select private.today()::text d")).d;
+  assert.equal((await rpc(pg, "leader_hw_day", { p_token: adm, p_group: g7, p_day: d })).find(r => r.username === "km01").done, true);
 });
