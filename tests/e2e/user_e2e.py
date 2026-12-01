@@ -73,7 +73,7 @@ async def main():
         # 主账号不受限制（页面内设标记，不用真实主账号）
         await pg.evaluate("ACC.me={...ACC.me,is_admin:true};TD.pending=['x'];")
         check(await pg.evaluate("UNITS.length>5 && unlocked(5) && pendingHere().length===0 && !hwBlock('all')"), "主账号：任意关卡可开，温习锁、作业锁不拦")
-        await pg.evaluate("drawAcc()")
+        await pg.evaluate("drawAcc();show('home')")
         check(await pg.locator("#goLead").is_visible(), "主账号/带领者的顶栏有“带领者后台”")
         await pg.evaluate("goMap()"); await pg.wait_for_timeout(800)
         check(await pg.locator("#adminBadge").is_visible(), "地图顶部有“主账号 · 不受限制”")
